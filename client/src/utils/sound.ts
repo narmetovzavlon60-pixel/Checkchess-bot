@@ -1,17 +1,45 @@
 let ctx: AudioContext | undefined;
 export let muted = localStorage.getItem('muted') === '1';
 export const toggleMute = () => { muted = !muted; localStorage.setItem('muted', muted ? '1' : '0'); return muted; };
-export function sound(kind: 'click' | 'move' | 'capture' | 'end') {
+
+function envelope(at: number, length: number, volume: number) {
+  const g = ctx!.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(volume, at + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  g.connect(ctx!.destination);
+  return g;
+}
+// мягкий «деревянный» тон: основная частота и тихий обертон
+function tone(freq: number, delay: number, length: number, volume = 0.16) {
+  const at = ctx!.currentTime + delay;
+  [[1, 1], [2.76, 0.18]].forEach(([ratio, level]) => {
+    const o = ctx!.createOscillator();
+    o.frequency.value = freq * ratio;
+    o.connect(envelope(at, length / ratio, volume * level));
+    o.start(at); o.stop(at + length);
+  });
+}
+// шорох и щелчки из отфильтрованного шума
+function noise(freq: number, delay: number, length: number, volume = 0.25) {
+  const at = ctx!.currentTime + delay;
+  const buffer = ctx!.createBuffer(1, Math.ceil(ctx!.sampleRate * length), ctx!.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = ctx!.createBufferSource(), filter = ctx!.createBiquadFilter();
+  source.buffer = buffer;
+  filter.type = 'bandpass'; filter.frequency.value = freq; filter.Q.value = 0.9;
+  source.connect(filter).connect(envelope(at, length, volume));
+  source.start(at);
+}
+export function sound(kind: 'click' | 'move' | 'capture' | 'end' | 'card' | 'chip') {
   if (muted) return;
   ctx ??= new AudioContext();
   void ctx.resume();
-  const notes = { click: [600], move: [330], capture: [220, 150], end: [440, 550, 660] }[kind];
-  notes.forEach((f, i) => {
-    const o = ctx!.createOscillator(), g = ctx!.createGain(), t = ctx!.currentTime + i * 0.09;
-    o.frequency.value = f;
-    g.gain.setValueAtTime(0.12, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-    o.connect(g).connect(ctx!.destination);
-    o.start(t); o.stop(t + 0.13);
-  });
+  if (kind === 'click') tone(880, 0, 0.07, 0.07);
+  if (kind === 'move') { noise(900, 0, 0.05); tone(210, 0, 0.12); }
+  if (kind === 'capture') { noise(600, 0, 0.09, 0.4); tone(150, 0, 0.18); noise(1400, 0.07, 0.05); }
+  if (kind === 'card') noise(2600, 0, 0.16, 0.3);
+  if (kind === 'chip') [0, 0.05, 0.11].forEach((d, i) => { noise(5200, d, 0.035, 0.3); tone(2300 + i * 260, d, 0.06, 0.04); });
+  if (kind === 'end') [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.1, 0.55, 0.12));
 }

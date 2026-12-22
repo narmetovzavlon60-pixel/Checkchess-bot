@@ -5,11 +5,12 @@ import { PokerAction, PokerView, newHand, act, view } from './ai/pokerRules';
 import { useReward } from './data/themesShop';
 import { pokerMove } from './ai/pokerBot';
 import { sound, muted, toggleMute } from './utils/sound';
+import { Face } from './Face';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
 const name = (c: number) => ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'В', 'Д', 'К', 'Т'][c % 13] + '♠♣♦♥'[Math.floor(c / 13)];
-const Cards = ({ list }: { list: number[] }) => <div className="cards">{list.map((c) =>
-  <span key={c} className={`card face ${c > 25 ? 'red' : ''}`}>{name(c)}</span>)}</div>;
+const Cards = ({ list }: { list: number[] }) => <>{list.map((c) =>
+  <span key={c} className={`card ${c > 25 ? 'red' : ''}`}><Face label={name(c)} /></span>)}</>;
 
 export default function PokerGame({ uid, invited }: { uid: string; invited?: string }) {
   const [mode, setMode] = useState<Mode>(invited ? 'online' : 'menu');
@@ -33,7 +34,7 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
     if (mode !== 'bot' || state.done || state.turn === 0) return;
     const t = setTimeout(() => {
       const next = act(state, state.turn, pokerMove(state, state.turn)) ?? act(state, state.turn, { type: 'call' });
-      if (next) { sound(next.done ? 'end' : 'move'); setState(next); }
+      if (next) { sound(next.done ? 'end' : 'card'); setState(next); }
     }, 900);
     return () => clearTimeout(t);
   }, [state, mode]);
@@ -44,22 +45,22 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
     socket.current = s;
     s.on('connect', () => s.emit('join', { code, id: uid }));
     s.on('role', setRole);
-    s.on('state', (x: { pk?: PokerView; joined: number }) => { setRemote(x.pk); setJoined(x.joined); sound('move'); });
+    s.on('state', (x: { pk?: PokerView; joined: number }) => { setRemote(x.pk); setJoined(x.joined); sound('card'); });
     return () => { s.disconnect(); setRemote(undefined); setJoined(0); };
   }, [mode, code]);
 
   function send(a: PokerAction) {
-    if (mode === 'online') { socket.current?.emit('move', { action: a }); return; }
+    if (mode === 'online') { socket.current?.emit('card', { action: a }); return; }
     const next = act(state, state.turn, a);
     if (!next) return;
-    sound(next.done ? 'end' : 'click');
+    sound(next.done ? 'end' : 'chip');
     WebApp.HapticFeedback.impactOccurred('light');
     setShown(-1);
     setState(next);
   }
   function deal() {
-    sound('move');
-    if (mode === 'online') socket.current?.emit('move', { action: { type: 'deal' } });
+    sound('card');
+    if (mode === 'online') socket.current?.emit('card', { action: { type: 'deal' } });
     else { setShown(-1); setState(newHand(state.players.length, state)); }
   }
   const begin = (m: Mode) => {
@@ -103,20 +104,28 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
       ) : (
         <>
           {v && <>
-            <p aria-live="polite">{v.done ? v.info : `Ходит: ${who(v.turn)}`}. Банк {pot}</p>
-            <Cards list={v.board} />
-            {v.players.map((p, i) => (
-              <div key={i} className="panel">
-                {who(i)}{i === v.dealer && ' (дилер)'}: {p.chips} фишек, ставка {p.bet}{p.folded && ', фолд'}
-                <Cards list={p.hand} />
-                {!p.hand.length && !p.folded && <div className="cards"><span className="card back" /><span className="card back" /></div>}
+            <p aria-live="polite">{v.done ? v.info : `Ходит: ${who(v.turn)}`}</p>
+            <div className="seats">
+              {v.players.map((p, i) => (
+                <div key={i} className={`panel seat ${!v.done && v.turn === i ? 'turn' : ''} ${p.folded ? 'out' : ''}`}>
+                  {who(i)}{i === v.dealer && ' Ⓓ'}<small>🪙 {p.chips}{p.bet > 0 && ` · ставка ${p.bet}`}</small>
+                  <div className="cards mini">{p.hand.length && i !== seat ? <Cards list={p.hand} /> : i !== seat && !p.folded && <><span className="card back" /><span className="card back" /></>}</div>
+                </div>
+              ))}
+            </div>
+            <div className="felt">
+              <span className="pot">Банк 🪙 {pot}</span>
+              <div className="cards">
+                <Cards list={v.board} />
+                {Array.from({ length: 5 - v.board.length }, (_, i) => <span key={i} className="slot" />)}
               </div>
-            ))}
-            {mine && me && <>
-              <button onClick={() => send({ type: 'fold' })}>Фолд</button>
+            </div>
+            {me && <div className="hand cards"><Cards list={me.hand} /></div>}
+            {mine && me && <div className="actions">
+              <button className="danger" onClick={() => send({ type: 'fold' })}>Фолд</button>
               <button onClick={() => send({ type: 'call' })}>{v.current > me.bet ? `Колл ${Math.min(v.current - me.bet, me.chips)}` : 'Чек'}</button>
-              {raises.map((x) => <button key={x} onClick={() => send({ type: 'raise', to: x })}>{x === me.bet + me.chips ? 'Олл-ин' : 'Рейз до'} {x}</button>)}
-            </>}
+              {raises.map((x) => <button className="gold" key={x} onClick={() => send({ type: 'raise', to: x })}>{x === me.bet + me.chips ? 'Олл-ин' : 'Рейз до'} {x}</button>)}
+            </div>}
           </>}
           {mode === 'online' && <p className="panel">Комната {code}, игроков {joined} из 4. <button onClick={share}>Пригласить</button></p>}
           {((v?.done && (mode !== 'online' || seat >= 0)) || (!v && seat >= 0 && joined > 1)) && <button onClick={deal}>Раздать карты</button>}

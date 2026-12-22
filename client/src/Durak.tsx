@@ -5,11 +5,12 @@ import { Action, View, deal, act, view, actor, rank, suit } from './ai/durakRule
 import { useReward } from './data/themesShop';
 import { durakMove } from './ai/durakBot';
 import { sound, muted, toggleMute } from './utils/sound';
+import { Face } from './Face';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
 const name = (c: number) => ['6', '7', '8', '9', '10', 'В', 'Д', 'К', 'Т'][rank(c)] + '♠♣♦♥'[suit(c)];
 const Card = ({ c, onClick, on }: { c: number; onClick?: () => void; on?: boolean }) =>
-  <button className={`card ${suit(c) > 1 ? 'red' : ''} ${on ? 'sel' : ''}`} onClick={onClick}>{name(c)}</button>;
+  <button className={`card ${suit(c) > 1 ? 'red' : ''} ${on ? 'sel' : ''}`} onClick={onClick}><Face label={name(c)} /></button>;
 
 export default function DurakGame({ uid, invited }: { uid: string; invited?: string }) {
   const [mode, setMode] = useState<Mode>(invited ? 'online' : 'menu');
@@ -37,7 +38,7 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
     if (mode !== 'bot' || actor(state) !== 1 || state.winner !== null) return;
     const t = setTimeout(() => {
       const next = act(state, 1, durakMove(state, 1));
-      if (next) { sound(next.winner !== null ? 'end' : 'move'); setState(next); }
+      if (next) { sound(next.winner !== null ? 'end' : 'card'); setState(next); }
     }, 800);
     return () => clearTimeout(t);
   }, [state, mode]);
@@ -49,16 +50,16 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
     s.on('connect', () => s.emit('join', { code, id: uid }));
     s.on('disconnect', () => setReady(false));
     s.on('role', setRole);
-    s.on('state', (x: { dk: View; ready: boolean }) => { setRemote(x.dk); setReady(x.ready); setTarget(undefined); sound('move'); });
+    s.on('state', (x: { dk: View; ready: boolean }) => { setRemote(x.dk); setReady(x.ready); setTarget(undefined); sound('card'); });
     return () => { s.disconnect(); setRemote(undefined); setReady(false); };
   }, [mode, code]);
 
   function send(x: Action) {
     if (!mine) return;
-    if (mode === 'online') { socket.current?.emit('move', { action: x }); return; }
+    if (mode === 'online') { socket.current?.emit('card', { action: x }); return; }
     const next = act(state, seat, x);
     if (!next) return;
-    sound(next.winner !== null ? 'end' : x.type === 'take' ? 'capture' : 'move');
+    sound(next.winner !== null ? 'end' : x.type === 'take' ? 'capture' : 'card');
     WebApp.HapticFeedback.impactOccurred('light');
     if (actor(next) !== seat) setShown(-1);
     setState(next);
@@ -98,20 +99,24 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
         <>
           <p aria-live="polite">{v.winner === 'draw' ? 'Ничья' : v.winner !== null ? `${who(1 - v.winner)}: дурак`
             : mode === 'online' && !ready ? 'Ждём соперника' : `Ходит: ${who(v.actor)}${v.taking ? ' (соперник берёт)' : ''}`}</p>
-          <p>Козырь {name(v.trump)}, в колоде {v.deck}. Карт: {v.counts.map((n, i) => `${who(i)} ${n}`).join(', ')}</p>
-          {seat >= 0 && <div className="cards">{Array.from({ length: v.counts[1 - seat] }, (_, i) => <span key={i} className="card back" />)}</div>}
+          <p>Карт: {v.counts.map((n, i) => `${who(i)} ${n}`).join(', ')}</p>
+          {seat >= 0 && <div className="cards mini">{Array.from({ length: v.counts[1 - seat] }, (_, i) => <span key={i} className="card back" />)}</div>}
+          <div className="felt"><span className="pot">Козырь {name(v.trump)} · колода {v.deck}</span>
           <div className="cards table">
             {v.table.map((p, i) => (
               <span key={p.a}><Card c={p.a} on={target === i} onClick={() => setTarget(i)} />{p.d !== undefined && <Card c={p.d} />}</span>
             ))}
           </div>
-          <div className="cards">{v.hand.map((c) => <Card key={c} c={c} onClick={() => send({ type: 'play', card: c, target })} />)}</div>
+          </div>
+          <div className="cards hand">{v.hand.map((c) => <Card key={c} c={c} onClick={() => send({ type: 'play', card: c, target })} />)}</div>
+          <div className="actions">
           {mine && seat !== v.attacker && <>
             <button onClick={() => send({ type: 'take' })}>Взять</button>
             {v.transfer && v.table.every((p) => p.d === undefined) && v.hand.filter((c) => rank(c) === rank(v.table[0].a)).map((c) =>
               <button key={c} onClick={() => send({ type: 'transfer', card: c })}>Перевести {name(c)}</button>)}
           </>}
           {mine && seat === v.attacker && v.table.length > 0 && <button onClick={() => send({ type: 'done' })}>{v.taking ? 'Отдать' : 'Бито'}</button>}
+          </div>
           {mode === 'online' && <p className="panel">Комната {code}. {seat < 0 && 'Вы зритель. '}<button onClick={share}>Пригласить друга</button></p>}
           {mode !== 'online' && v.winner !== null && <button onClick={() => begin(mode)}>Новая партия</button>}
         </>
