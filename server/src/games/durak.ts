@@ -3,7 +3,7 @@ export type Durak = {
   deck: number[]; hands: number[][]; table: { a: number; d?: number }[];
   trump: number; attacker: number; taking: boolean; transfer: boolean; winner: number | 'draw' | null;
 };
-export type Action = { type: 'play' | 'transfer'; card: number; target?: number } | { type: 'take' | 'done' };
+export type Action = { type: 'play' | 'transfer'; card: number; target?: number } | { type: 'take' } | { type: 'done' };
 export const rank = (c: number) => c % 9;
 export const suit = (c: number) => Math.floor(c / 9);
 
