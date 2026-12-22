@@ -1,0 +1,62 @@
+import express from 'express';
+import cors from 'cors';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
+import { Bot, InlineKeyboard } from 'grammy';
+import { Room, newRoom, seat, move, moveCheckers, moveDurak, seatPoker, movePoker } from './games/chess';
+import { view as pokerView } from './games/poker';
+import { view as durakView } from './games/durak';
+
+const origin = process.env.WEBAPP_URL?.replace(/\/$/, '') || '*';
+const app = express();
+app.use(cors({ origin }));
+app.get('/health', (_q, res) => { res.send('ok'); });
+const http = createServer(app);
+const io = new Server(http, { cors: { origin } });
+const rooms = new Map<string, Room>();
+const view = (r: Room) => ({ fen: r.game.fen(), ck: r.ck, ready: !!(r.w && r.b) });
+// в дураке каждый получает только свою руку
+async function send(code: string, r: Room) {
+  for (const s of await io.in(code).fetchSockets()) {
+    const seat = s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1;
+    s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length,
+      pk: r.pk && pokerView(r.pk, /^[0-3]$/.test(s.data.role) ? Number(s.data.role) : -1) });
+  }
+}
+
+io.on('connection', (s) => {
+  let code = '', id = '';
+  s.on('join', (p: { code?: unknown; id?: unknown }) => {
+    if (typeof p?.code !== 'string' || typeof p.id !== 'string' || !/^[A-Z0-9]{6}$/.test(p.code)) return;
+    if (code) s.leave(code);
+    code = p.code; id = p.id;
+    const r = rooms.get(code) ?? newRoom(code);
+    rooms.set(code, r);
+    r.touched = Date.now();
+    s.join(code);
+    s.data.role = code[0] === 'P' ? seatPoker(r, id) : seat(r, id);
+    s.emit('role', s.data.role);
+    void send(code, r);
+  });
+  s.on('move', (m: { from?: unknown; to?: unknown; path?: unknown; action?: any }) => {
+    const r = rooms.get(code);
+    if (!r || !m) return;
+    r.touched = Date.now();
+    if (code[0] === 'P') movePoker(r, id, m.action);
+    else if (r.dk) moveDurak(r, id, m.action);
+    else if (r.ck) moveCheckers(r, id, m.path);
+    else if (typeof m.from === 'string' && typeof m.to === 'string') move(r, id, m.from, m.to);
+    void send(code, r);
+  });
+});
+setInterval(() => rooms.forEach((r, c) => { if (Date.now() - r.touched > 36e5 * 6) rooms.delete(c); }), 36e5);
+
+if (process.env.BOT_TOKEN && process.env.WEBAPP_URL) {
+  const bot = new Bot(process.env.BOT_TOKEN);
+  bot.command('start', (c) => c.reply('Шахматы, шашки, дурак и покер', {
+    reply_markup: new InlineKeyboard().webApp('Играть', process.env.WEBAPP_URL!),
+  }));
+  bot.catch((e) => console.error(e.message));
+  bot.start().catch((e) => console.error(e.message));
+}
+http.listen(Number(process.env.PORT) || 3001);

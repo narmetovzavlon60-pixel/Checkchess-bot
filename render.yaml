@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: chess-server
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - { key: BOT_TOKEN, sync: false }
+      - { key: WEBAPP_URL, sync: false }

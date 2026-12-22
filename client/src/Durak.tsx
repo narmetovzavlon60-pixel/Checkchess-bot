@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
+import WebApp from '@twa-dev/sdk';
+import { Action, View, deal, act, view, actor, rank, suit } from './ai/durakRules';
+import { useReward } from './data/themesShop';
+import { durakMove } from './ai/durakBot';
+import { sound, muted, toggleMute } from './utils/sound';
+
+type Mode = 'menu' | 'bot' | 'local' | 'online';
+const name = (c: number) => ['6', '7', '8', '9', '10', 'В', 'Д', 'К', 'Т'][rank(c)] + '♠♣♦♥'[suit(c)];
+const Card = ({ c, onClick, on }: { c: number; onClick?: () => void; on?: boolean }) =>
+  <button className={`card ${suit(c) > 1 ? 'red' : ''} ${on ? 'sel' : ''}`} onClick={onClick}>{name(c)}</button>;
+
+export default function DurakGame({ uid, invited }: { uid: string; invited?: string }) {
+  const [mode, setMode] = useState<Mode>(invited ? 'online' : 'menu');
+  const [code, setCode] = useState(invited ?? '');
+  const [transfer, setTransfer] = useState(false);
+  const [state, setState] = useState(() => deal(false));
+  const [remote, setRemote] = useState<View>();
+  const [role, setRole] = useState('');
+  const [ready, setReady] = useState(false);
+  const [shown, setShown] = useState(-1);
+  const [passing, setPassing] = useState(false);
+  const [target, setTarget] = useState<number>();
+  const [rules, setRules] = useState(false);
+  const [mute, setMute] = useState(muted);
+  const socket = useRef<Socket>();
+
+  const seat = mode === 'online' ? (role === 'w' ? 0 : role === 'b' ? 1 : -1) : mode === 'bot' ? 0 : actor(state);
+  const v = mode === 'online' ? remote : view(state, seat);
+  const hidden = mode === 'local' && shown !== seat && state.winner === null;
+  const mine = !!v && v.winner === null && v.actor === seat && (mode !== 'online' || ready);
+
+  useReward(!!v && v.winner !== null, mode !== 'local' && v?.winner === seat);
+
+  useEffect(() => {
+    if (mode !== 'bot' || actor(state) !== 1 || state.winner !== null) return;
+    const t = setTimeout(() => {
+      const next = act(state, 1, durakMove(state, 1));
+      if (next) { sound(next.winner !== null ? 'end' : 'move'); setState(next); }
+    }, 800);
+    return () => clearTimeout(t);
+  }, [state, mode]);
+
+  useEffect(() => {
+    if (mode !== 'online' || !code) return;
+    const s = io(import.meta.env.VITE_SOCKET_URL);
+    socket.current = s;
+    s.on('connect', () => s.emit('join', { code, id: uid }));
+    s.on('disconnect', () => setReady(false));
+    s.on('role', setRole);
+    s.on('state', (x: { dk: View; ready: boolean }) => { setRemote(x.dk); setReady(x.ready); setTarget(undefined); sound('move'); });
+    return () => { s.disconnect(); setRemote(undefined); setReady(false); };
+  }, [mode, code]);
+
+  function send(x: Action) {
+    if (!mine) return;
+    if (mode === 'online') { socket.current?.emit('move', { action: x }); return; }
+    const next = act(state, seat, x);
+    if (!next) return;
+    sound(next.winner !== null ? 'end' : x.type === 'take' ? 'capture' : 'move');
+    WebApp.HapticFeedback.impactOccurred('light');
+    if (actor(next) !== seat) setShown(-1);
+    setState(next);
+    setTarget(undefined);
+  }
+
+  const begin = (m: Mode) => {
+    sound('click'); setState(deal(transfer)); setShown(-1); setPassing(false); setMode(m);
+    setCode(m === 'online' ? 'D' + (transfer ? 'T' : 'P') + Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, '0') : '');
+  };
+  const share = () => WebApp.openTelegramLink('https://t.me/share/url?url=' +
+    encodeURIComponent(`https://t.me/${import.meta.env.VITE_BOT_USERNAME}?startapp=room_${code}`));
+  const who = (i: number) => mode === 'local' ? `Игрок ${i + 1}` : i === seat ? 'Вы' : 'Соперник';
+
+  return (
+    <main>
+      <header>
+        {mode !== 'menu' && <button onClick={() => begin('menu')}>Меню</button>}
+        <h1>Дурак</h1>
+        <button aria-label="Звук" onClick={() => setMute(toggleMute())}>{mute ? '🔇' : '🔊'}</button>
+        <button aria-label="Правила" onClick={() => setRules(!rules)}>?</button>
+      </header>
+      {rules && <p className="panel">36 карт, по 6 на руках. Первым ходит младший козырь. Отбивайтесь старшей картой той же масти или козырем. Подкидывать можно карты тех же достоинств. В переводном можно перевести ход картой того же достоинства, пока ничего не отбито. Проигрывает тот, кто остался с картами.</p>}
+      {mode === 'menu' ? (
+        <nav>
+          <label><input type="checkbox" checked={transfer} onChange={() => setTransfer(!transfer)} /> Переводной</label>
+          <button onClick={() => begin('online')}>Онлайн (комната)</button>
+          <button onClick={() => begin('bot')}>Играть с ботом</button>
+          <button onClick={() => begin('local')}>На одном экране</button>
+        </nav>
+      ) : hidden || passing ? (
+        <div className="panel">
+          <p>Передайте телефон Игроку {actor(state) + 1}</p>
+          <button onClick={() => { setShown(actor(state)); setPassing(false); }}>Я готов, показать карты</button>
+        </div>
+      ) : !v ? <p>Подключаемся к серверу…</p> : (
+        <>
+          <p aria-live="polite">{v.winner === 'draw' ? 'Ничья' : v.winner !== null ? `${who(1 - v.winner)}: дурак`
+            : mode === 'online' && !ready ? 'Ждём соперника' : `Ходит: ${who(v.actor)}${v.taking ? ' (соперник берёт)' : ''}`}</p>
+          <p>Козырь {name(v.trump)}, в колоде {v.deck}. Карт: {v.counts.map((n, i) => `${who(i)} ${n}`).join(', ')}</p>
+          {seat >= 0 && <div className="cards">{Array.from({ length: v.counts[1 - seat] }, (_, i) => <span key={i} className="card back" />)}</div>}
+          <div className="cards table">
+            {v.table.map((p, i) => (
+              <span key={p.a}><Card c={p.a} on={target === i} onClick={() => setTarget(i)} />{p.d !== undefined && <Card c={p.d} />}</span>
+            ))}
+          </div>
+          <div className="cards">{v.hand.map((c) => <Card key={c} c={c} onClick={() => send({ type: 'play', card: c, target })} />)}</div>
+          {mine && seat !== v.attacker && <>
+            <button onClick={() => send({ type: 'take' })}>Взять</button>
+            {v.transfer && v.table.every((p) => p.d === undefined) && v.hand.filter((c) => rank(c) === rank(v.table[0].a)).map((c) =>
+              <button key={c} onClick={() => send({ type: 'transfer', card: c })}>Перевести {name(c)}</button>)}
+          </>}
+          {mine && seat === v.attacker && v.table.length > 0 && <button onClick={() => send({ type: 'done' })}>{v.taking ? 'Отдать' : 'Бито'}</button>}
+          {mode === 'online' && <p className="panel">Комната {code}. {seat < 0 && 'Вы зритель. '}<button onClick={share}>Пригласить друга</button></p>}
+          {mode !== 'online' && v.winner !== null && <button onClick={() => begin(mode)}>Новая партия</button>}
+        </>
+      )}
+    </main>
+  );
+}

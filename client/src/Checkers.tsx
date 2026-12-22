@@ -1,0 +1,122 @@
+import { useEffect, useRef, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
+import WebApp from '@twa-dev/sdk';
+import { State, Move, start, legal, apply, result } from './ai/checkersRules';
+import { useReward } from './data/themesShop';
+import { checkersMove } from './ai/checkersBot';
+import { sound, muted, toggleMute } from './utils/sound';
+
+type Mode = 'menu' | 'bot' | 'local' | 'online';
+const random = () => 'S' + Math.random().toString(36).slice(2, 7).toUpperCase().padEnd(5, '0');
+
+export default function Checkers({ uid, invited }: { uid: string; invited?: string }) {
+  const [mode, setMode] = useState<Mode>(invited ? 'online' : 'menu');
+  const [code, setCode] = useState(invited ?? '');
+  const [state, setState] = useState(start);
+  const [sel, setSel] = useState<number[]>([]);
+  const [level, setLevel] = useState(2);
+  const [flip, setFlip] = useState(true);
+  const [mute, setMute] = useState(muted);
+  const [rules, setRules] = useState(false);
+  const [role, setRole] = useState('');
+  const [ready, setReady] = useState(false);
+  const socket = useRef<Socket>();
+  const winner = result(state);
+  const moves = winner ? [] : legal(state);
+
+  useReward(!!winner, mode !== 'local' && winner === (mode === 'online' ? role : 'w'));
+
+  const update = (next: State) => {
+    setState((old) => {
+      if (old.board !== next.board) {
+        const count = (s: State) => s.board.replace(/\./g, '').length;
+        sound(result(next) ? 'end' : count(next) < count(old) ? 'capture' : 'move');
+        WebApp.HapticFeedback.impactOccurred('light');
+      }
+      return next;
+    });
+    setSel([]);
+  };
+
+  useEffect(() => {
+    if (mode !== 'bot' || state.turn !== 'b' || winner) return;
+    const t = setTimeout(() => update(apply(state, checkersMove(state, level))), 600);
+    return () => clearTimeout(t);
+  }, [state, mode, level]);
+
+  useEffect(() => {
+    if (mode !== 'online' || !code) return;
+    const s = io(import.meta.env.VITE_SOCKET_URL);
+    socket.current = s;
+    s.on('connect', () => s.emit('join', { code, id: uid }));
+    s.on('disconnect', () => setReady(false));
+    s.on('role', setRole);
+    s.on('state', (v: { ck: State; ready: boolean }) => { setReady(v.ready); update(v.ck); });
+    return () => { s.disconnect(); setReady(false); };
+  }, [mode, code]);
+
+  const canPlay = mode === 'local' || (mode === 'bot' && state.turn === 'w') || (mode === 'online' && ready && role === state.turn);
+
+  function click(q: number) {
+    if (!canPlay) return;
+    if (moves.some((m) => m.path[0] === q)) { sound('click'); setSel([q]); return; }
+    const path = [...sel, q];
+    const match: Move | undefined = moves.find((m) => path.every((x, i) => m.path[i] === x));
+    if (!sel.length || !match) return;
+    if (match.path.length > path.length) { setSel(path); return; }
+    if (mode === 'online') { socket.current?.emit('move', { path }); setSel([]); }
+    else update(apply(state, match));
+  }
+
+  const begin = (m: Mode) => {
+    sound('click'); setState(start()); setSel([]); setMode(m);
+    setCode(m === 'online' ? random() : '');
+  };
+  const share = () => WebApp.openTelegramLink('https://t.me/share/url?url=' +
+    encodeURIComponent(`https://t.me/${import.meta.env.VITE_BOT_USERNAME}?startapp=room_${code}`));
+  const reversed = mode === 'online' ? role === 'b' : mode === 'local' && flip && state.turn === 'b';
+  const cells = Array.from({ length: 64 }, (_, i) => reversed ? 63 - i : i);
+
+  return (
+    <main>
+      <header>
+        {mode !== 'menu' && <button onClick={() => begin('menu')}>Меню</button>}
+        <h1>Шашки</h1>
+        <button aria-label="Звук" onClick={() => setMute(toggleMute())}>{mute ? '🔇' : '🔊'}</button>
+        <button aria-label="Правила" onClick={() => setRules(!rules)}>?</button>
+      </header>
+      {rules && <p className="panel">Простая ходит по диагонали вперёд, бьёт вперёд и назад. Дамка ходит на любое расстояние. Бить обязательно, серию нужно довести до конца, нажимая клетки по очереди. Кто не может ходить, проиграл. 15 ходов каждой стороны только дамками без взятий: ничья.</p>}
+      {mode === 'menu' ? (
+        <nav>
+          <button onClick={() => begin('online')}>Онлайн (комната)</button>
+          <button onClick={() => begin('bot')}>Играть с ботом</button>
+          <button onClick={() => begin('local')}>На одном экране</button>
+          <label>Сложность бота
+            <select value={level} onChange={(e) => setLevel(+e.target.value)}>
+              <option value={1}>Лёгкая</option><option value={2}>Средняя</option><option value={3}>Сложная</option>
+            </select>
+          </label>
+        </nav>
+      ) : (
+        <>
+          <p aria-live="polite">{winner === 'draw' ? 'Ничья' : winner ? `Победили ${winner === 'w' ? 'белые' : 'чёрные'}`
+            : mode === 'online' && !ready ? 'Ждём соперника или сервер' : `Ход ${state.turn === 'w' ? 'белых' : 'чёрных'}${moves[0]?.taken.length ? ', нужно бить' : ''}`}</p>
+          <div className="board">
+            {cells.map((q) => {
+              const p = state.board[q];
+              return (
+                <button key={q} onClick={() => click(q)} aria-label={`Клетка ${'abcdefgh'[q & 7]}${8 - (q >> 3)}`}
+                  className={`${((q >> 3) + (q & 7)) % 2 ? 'dark' : ''} ${sel.includes(q) ? 'sel' : ''}`}>
+                  {p !== '.' && <i className={p.toLowerCase()}>{p === p.toUpperCase() ? '♛' : ''}</i>}
+                </button>
+              );
+            })}
+          </div>
+          {mode === 'local' && <label><input type="checkbox" checked={flip} onChange={() => setFlip(!flip)} /> Переворачивать доску</label>}
+          {mode === 'online' && <p className="panel">Комната {code}. {role === 's' && 'Вы зритель. '}<button onClick={share}>Пригласить друга</button></p>}
+          {mode !== 'online' && <button onClick={() => begin(mode)}>Новая партия</button>}
+        </>
+      )}
+    </main>
+  );
+}

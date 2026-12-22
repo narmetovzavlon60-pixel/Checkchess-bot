@@ -1,0 +1,28 @@
+:root{--bg:var(--tg-theme-bg-color,#111a2e);--fg:var(--tg-theme-text-color,#eef3ff)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:12px}
+header{display:flex;gap:8px;align-items:center}h1{flex:1;font-size:20px}
+nav{display:grid;gap:12px}
+button,select{font:inherit;color:inherit;background:#8fb4ff26;border:1px solid #8fb4ff66;border-radius:10px;padding:10px 14px}
+nav button{padding:22px;text-align:left}
+.panel{background:#8fb4ff14;border-radius:12px;padding:12px}
+label{display:block;margin:12px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:12px}
+.board{display:grid;grid-template-columns:repeat(8,1fr)}
+.board button{aspect-ratio:1;min-width:0;padding:8%;border:0;border-radius:0;background:#dce6f2}
+.board .dark{background:#3d5a80}.board .sel{box-shadow:inset 0 0 0 4px #ffcf4a}
+.board i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-style:normal;font-size:22px;border:2px solid #8fa3bf;box-sizing:border-box}
+.board i.w{background:#fff;color:#111}.board i.b{background:#151b28;color:#fff}
+.cards{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.table{min-height:120px;align-content:flex-start}
+.table span{display:grid;gap:4px}
+.card{width:52px;height:74px;padding:0;background:#fff;color:#151b28;font-weight:700}
+.card.red{color:#c4213a}.card.sel{box-shadow:0 0 0 3px #ffcf4a}
+.face{display:grid;place-items:center;border-radius:10px}
+body{min-height:100vh;background:var(--table,var(--bg));color:var(--fg)}
+button{border-color:var(--accent,#8fb4ff66)}button:disabled{opacity:.5}
+[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent,#ffcf4a)}
+.board button{background:var(--cl,#dce6f2)}.board .dark{background:var(--cd,#3d5a80)}
+[data-piece^=w] svg{filter:var(--pw,none)}[data-piece^=b] svg{filter:var(--pb,none)}
+.back{display:block;border-radius:10px;border:2px solid #fff;box-sizing:border-box;background:var(--back,repeating-linear-gradient(45deg,#3d5a80 0 5px,#dce6f2 5px 8px))}
+.item{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:8px;text-align:left}
+.item i{width:28px;height:28px;border-radius:6px}
