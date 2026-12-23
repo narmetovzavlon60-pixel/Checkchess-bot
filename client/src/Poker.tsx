@@ -43,7 +43,7 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
     if (mode !== 'online' || !code) return;
     const s = io(import.meta.env.VITE_SOCKET_URL);
     socket.current = s;
-    s.on('connect', () => s.emit('join', { code, id: uid }));
+    s.on('connect', () => s.emit('join', { code, id: uid, initData: WebApp.initData }));
     s.on('role', setRole);
     s.on('state', (x: { pk?: PokerView; joined: number }) => { setRemote(x.pk); setJoined(x.joined); sound('card'); });
     return () => { s.disconnect(); setRemote(undefined); setJoined(0); };

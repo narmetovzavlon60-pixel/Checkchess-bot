@@ -69,7 +69,7 @@ export default function App() {
     if (mode !== 'online' || !code) return;
     const s = io(import.meta.env.VITE_SOCKET_URL);
     socket.current = s;
-    s.on('connect', () => { setOnline(true); s.emit('join', { code, id: uid }); });
+    s.on('connect', () => { setOnline(true); s.emit('join', { code, id: uid, initData: WebApp.initData }); });
     s.on('disconnect', () => setOnline(false));
     s.on('role', setRole);
     s.on('state', (v: { fen: string; ready: boolean }) => { setReady(v.ready); apply(v.fen); });

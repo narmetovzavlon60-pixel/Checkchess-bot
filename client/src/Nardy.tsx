@@ -32,7 +32,7 @@ export default function NardyGame({ uid, invited }: { uid: string; invited?: str
     if (mode !== 'online' || !code) return;
     const io_ = io(import.meta.env.VITE_SOCKET_URL);
     socket.current = io_;
-    io_.on('connect', () => io_.emit('join', { code, id: uid }));
+    io_.on('connect', () => io_.emit('join', { code, id: uid, initData: WebApp.initData }));
     io_.on('disconnect', () => setReady(false));
     io_.on('role', setRole);
     io_.on('state', (x: { nd: Nardy; ready: boolean }) => { setState(x.nd); setReady(x.ready); setSel(-1); sound('move'); });

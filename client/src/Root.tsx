@@ -25,7 +25,8 @@ export default function Root() {
   const [splash, setSplash] = useState(true);
   const [help, setHelp] = useState(false);
   const [result, setResult] = useState<boolean | null>(null);
-  const [top, setTop] = useState<{ name: string; wins: number }[]>([]);
+  const [top, setTop] = useState<{ name: string; rating: number }[]>([]);
+  const [me, setMe] = useState<{ rating: number; wins: number; losses: number; draws: number; place: number } | null>(null);
   const [shop, setShop] = useState(false);
   const save = useShop();
 
@@ -43,6 +44,8 @@ export default function Root() {
   useEffect(() => {
     if (page !== 'lobby') return;
     fetch(`${import.meta.env.VITE_SOCKET_URL}/top`).then((r) => r.json()).then(setTop).catch(() => {});
+    fetch(`${import.meta.env.VITE_SOCKET_URL}/me`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: WebApp.initData }) })
+      .then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => {});
   }, [page]);
 
   const go = (id: string) => { sound('click'); setPage(id); setShop(false); };
@@ -74,7 +77,7 @@ export default function Root() {
         {page === 'nardy' && <Nardy uid={uid} invited={invited?.[0] === 'N' ? invited : undefined} />}
         {page === 'lobby' && (
           <main>
-            <header>{avatar}<h1>{user?.first_name ?? 'Гость'}<small>Побед: {save.wins} · Поражений: {save.losses}</small></h1>
+            <header>{avatar}<h1>{user?.first_name ?? 'Гость'}<small>{me ? `Рейтинг ${me.rating} · ${me.place} место · ${me.wins} побед, ${me.losses} поражений, ${me.draws} ничьих` : 'Рейтинг 1000 · сыграйте онлайн'}</small></h1>
               <button aria-label="Правила" onClick={() => setHelp(!help)}>?</button></header>
             <button className="bonus" disabled={save.daily === today()} onClick={() => { claimDaily(); sound('chip'); }}>
               <span>🪙 <b>{save.coins}</b></span>{save.daily === today() ? 'Бонус получен' : 'Забрать +100'}
@@ -89,7 +92,7 @@ export default function Root() {
             </div>
             {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
               <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
-            {top.length > 0 && <><h2>Рейтинг по победам</h2><ol className="panel top">{top.map((p, i) => <li key={i}>{p.name}<b>{p.wins}</b></li>)}</ol></>}
+            {top.length > 0 && <><h2>Рейтинг онлайн-игроков</h2><ol className="panel top">{top.map((p, i) => <li key={i}>{p.name}<b>{p.rating}</b></li>)}</ol></>}
           </main>
         )}
       </div>

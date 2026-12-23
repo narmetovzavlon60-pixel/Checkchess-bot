@@ -6,3 +6,14 @@ create table if not exists profiles (
 );
 alter table profiles enable row level security;
 grant select, insert, update on table public.profiles to service_role;
+
+create table if not exists ratings (
+  id bigint primary key,
+  name text not null,
+  rating int not null default 1000,
+  wins int not null default 0,
+  losses int not null default 0,
+  draws int not null default 0
+);
+alter table ratings enable row level security;
+grant select, insert, update on table public.ratings to service_role;

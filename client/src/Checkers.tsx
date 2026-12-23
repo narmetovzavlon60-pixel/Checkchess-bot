@@ -48,7 +48,7 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
     if (mode !== 'online' || !code) return;
     const s = io(import.meta.env.VITE_SOCKET_URL);
     socket.current = s;
-    s.on('connect', () => s.emit('join', { code, id: uid }));
+    s.on('connect', () => s.emit('join', { code, id: uid, initData: WebApp.initData }));
     s.on('disconnect', () => setReady(false));
     s.on('role', setRole);
     s.on('state', (v: { ck: State; ready: boolean }) => { setReady(v.ready); update(v.ck); });

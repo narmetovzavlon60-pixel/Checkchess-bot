@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
-import { profileRoutes } from './profile';
+import { profileRoutes, user } from './profile';
+import { ratingRoutes, settle } from './rating';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { Bot, InlineKeyboard } from 'grammy';
@@ -13,6 +14,7 @@ const app = express();
 app.use(cors({ origin }));
 app.get('/health', (_q, res) => { res.send('ok'); });
 profileRoutes(app);
+ratingRoutes(app);
 const http = createServer(app);
 const io = new Server(http, { cors: { origin } });
 const rooms = new Map<string, Room>();
@@ -28,7 +30,7 @@ async function send(code: string, r: Room) {
 
 io.on('connection', (s) => {
   let code = '', id = '';
-  s.on('join', (p: { code?: unknown; id?: unknown }) => {
+  s.on('join', (p: { code?: unknown; id?: unknown; initData?: unknown }) => {
     if (typeof p?.code !== 'string' || typeof p.id !== 'string' || !/^[A-Z0-9]{6}$/.test(p.code)) return;
     if (code) s.leave(code);
     code = p.code; id = p.id;
@@ -38,6 +40,8 @@ io.on('connection', (s) => {
     s.join(code);
     s.data.role = code[0] === 'P' ? seatPoker(r, id) : seat(r, id);
     s.emit('role', s.data.role);
+    const who = user(p.initData);
+    if (who && (s.data.role === 'w' || s.data.role === 'b')) (r.tg ??= {})[id] = who;
     void send(code, r);
   });
   s.on('move', (m: { from?: unknown; to?: unknown; path?: unknown; action?: any }) => {
@@ -49,6 +53,7 @@ io.on('connection', (s) => {
     else if (r.dk) moveDurak(r, id, m.action);
     else if (r.ck) moveCheckers(r, id, m.path);
     else if (typeof m.from === 'string' && typeof m.to === 'string') move(r, id, m.from, m.to);
+    void settle(code, r);
     void send(code, r);
   });
 });
