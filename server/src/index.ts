@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { profileRoutes, user } from './profile';
 import { ratingRoutes, settle } from './rating';
+import { arm, expire } from './clock';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { Bot, InlineKeyboard } from 'grammy';
@@ -21,9 +22,11 @@ const rooms = new Map<string, Room>();
 const view = (r: Room) => ({ fen: r.game.fen(), ck: r.ck, ready: !!(r.w && r.b) });
 // в дураке каждый получает только свою руку
 async function send(code: string, r: Room) {
+  arm(code, r);
   for (const s of await io.in(code).fetchSockets()) {
     const seat = s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1;
-    s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length, nd: r.nd,
+    s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length,
+      clock: { left: r.deadline ? r.deadline - Date.now() : null, lost: r.forfeit === undefined || seat < 0 ? null : seat !== r.forfeit }, nd: r.nd,
       pk: r.pk && pokerView(r.pk, /^[0-3]$/.test(s.data.role) ? Number(s.data.role) : -1) });
   }
 }
@@ -46,7 +49,7 @@ io.on('connection', (s) => {
   });
   s.on('move', (m: { from?: unknown; to?: unknown; path?: unknown; action?: any }) => {
     const r = rooms.get(code);
-    if (!r || !m) return;
+    if (!r || !m || r.forfeit !== undefined) return;
     r.touched = Date.now();
     if (code[0] === 'P') movePoker(r, id, m.action);
     else if (r.nd) moveNardy(r, id, m.action);
@@ -57,6 +60,7 @@ io.on('connection', (s) => {
     void send(code, r);
   });
 });
+setInterval(() => rooms.forEach((r, c) => { if (expire(c, r)) { void settle(c, r); void send(c, r); } }), 1000);
 setInterval(() => rooms.forEach((r, c) => { if (Date.now() - r.touched > 36e5 * 6) rooms.delete(c); }), 36e5);
 
 if (process.env.BOT_TOKEN && process.env.WEBAPP_URL) {

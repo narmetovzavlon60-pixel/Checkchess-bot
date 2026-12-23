@@ -4,6 +4,7 @@ import WebApp from '@twa-dev/sdk';
 import { State, Move, start, legal, apply, result } from './ai/checkersRules';
 import { useReward } from './data/themesShop';
 import { think } from './ai/think';
+import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
@@ -51,8 +52,8 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
     s.on('connect', () => s.emit('join', { code, id: uid, initData: WebApp.initData }));
     s.on('disconnect', () => setReady(false));
     s.on('role', setRole);
-    s.on('state', (v: { ck: State; ready: boolean }) => { setReady(v.ready); update(v.ck); });
-    return () => { s.disconnect(); setReady(false); };
+    s.on('state', (v: { ck: State; ready: boolean }) => { clock((v as any).clock); setReady(v.ready); update(v.ck); });
+    return () => { s.disconnect(); clock(null); setReady(false); };
   }, [mode, code]);
 
   const canPlay = mode === 'local' || (mode === 'bot' && state.turn === human) || (mode === 'online' && ready && role === state.turn);

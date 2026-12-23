@@ -1,0 +1,35 @@
+import type { Room } from './games/chess';
+import { result } from './games/checkers';
+import { actor } from './games/durak';
+import { act as pokerAct } from './games/poker';
+
+const TURN = Number(process.env.TURN_MS) || 60000;
+
+// чей ход: 0 (w), 1 (b) или null, если партия не идёт
+function mover(code: string, r: Room): number | null {
+  if (code[0] === 'P') return r.pk && !r.pk.done ? r.pk.turn : null;
+  if (!r.w || !r.b || r.forfeit !== undefined) return null;
+  if (code[0] === 'D') return r.dk && r.dk.winner === null ? actor(r.dk) : null;
+  if (code[0] === 'N') return r.nd && r.nd.winner === null ? r.nd.turn : null;
+  if (code[0] === 'S') return r.ck && !result(r.ck) ? (r.ck.turn === 'w' ? 0 : 1) : null;
+  return r.game.isGameOver() ? null : r.game.turn() === 'w' ? 0 : 1;
+}
+// новый отсчёт только после изменения позиции; повторный вход время не добавляет
+export function arm(code: string, r: Room) {
+  if (mover(code, r) === null) { r.deadline = undefined; return; }
+  const sig = JSON.stringify([r.game.fen(), r.ck, r.dk, r.nd, r.pk]);
+  if (sig === r.sig) return;
+  r.deadline = Date.now() + (r.sig ? TURN : TURN * 2);
+  r.sig = sig;
+}
+// true, если время вышло и состояние изменилось
+export function expire(code: string, r: Room): boolean {
+  const seat = mover(code, r);
+  if (seat === null || !r.deadline || Date.now() < r.deadline) return false;
+  if (code[0] === 'P') {
+    const p = r.pk!.players[seat];
+    r.pk = pokerAct(r.pk!, seat, { type: p.bet < r.pk!.current ? 'fold' : 'call' }) ?? r.pk;
+  } else r.forfeit = (1 - seat) as 0 | 1;
+  arm(code, r);
+  return true;
+}

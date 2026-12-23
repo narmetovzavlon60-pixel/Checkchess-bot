@@ -4,6 +4,7 @@ import WebApp from '@twa-dev/sdk';
 import { Action, View, deal, act, view, actor, rank, suit, beats } from './ai/durakRules';
 import { useReward } from './data/themesShop';
 import { durakMove } from './ai/durakBot';
+import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
 import { Face } from './Face';
 
@@ -56,8 +57,8 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
     s.on('connect', () => s.emit('join', { code, id: uid, initData: WebApp.initData }));
     s.on('disconnect', () => setReady(false));
     s.on('role', setRole);
-    s.on('state', (x: { dk: View; ready: boolean }) => { setRemote(x.dk); setReady(x.ready); setTarget(undefined); sound('card'); });
-    return () => { s.disconnect(); setRemote(undefined); setReady(false); };
+    s.on('state', (x: { dk: View; ready: boolean }) => { clock((x as any).clock); setRemote(x.dk); setReady(x.ready); setTarget(undefined); sound('card'); });
+    return () => { s.disconnect(); clock(null); setRemote(undefined); setReady(false); };
   }, [mode, code]);
 
   function send(x: Action) {

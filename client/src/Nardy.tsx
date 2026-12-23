@@ -4,6 +4,7 @@ import WebApp from '@twa-dev/sdk';
 import { Nardy, Step, start, legal, act } from './ai/nardyRules';
 import { nardyMove } from './ai/nardyBot';
 import { useReward } from './data/themesShop';
+import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
@@ -35,8 +36,8 @@ export default function NardyGame({ uid, invited }: { uid: string; invited?: str
     io_.on('connect', () => io_.emit('join', { code, id: uid, initData: WebApp.initData }));
     io_.on('disconnect', () => setReady(false));
     io_.on('role', setRole);
-    io_.on('state', (x: { nd: Nardy; ready: boolean }) => { setState(x.nd); setReady(x.ready); setSel(-1); sound('move'); });
-    return () => { io_.disconnect(); setReady(false); };
+    io_.on('state', (x: { nd: Nardy; ready: boolean }) => { clock((x as any).clock); setState(x.nd); setReady(x.ready); setSel(-1); sound('move'); });
+    return () => { io_.disconnect(); clock(null); setReady(false); };
   }, [mode, code]);
 
   function play(m: Step) {

@@ -4,6 +4,7 @@ import WebApp from '@twa-dev/sdk';
 import { PokerAction, PokerView, newHand, act, view, evaluate, category, HANDS } from './ai/pokerRules';
 import { useReward } from './data/themesShop';
 import { pokerMove } from './ai/pokerBot';
+import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
 import { Face } from './Face';
 
@@ -45,8 +46,8 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
     socket.current = s;
     s.on('connect', () => s.emit('join', { code, id: uid, initData: WebApp.initData }));
     s.on('role', setRole);
-    s.on('state', (x: { pk?: PokerView; joined: number }) => { setRemote(x.pk); setJoined(x.joined); sound('card'); });
-    return () => { s.disconnect(); setRemote(undefined); setJoined(0); };
+    s.on('state', (x: { pk?: PokerView; joined: number }) => { clock((x as any).clock); setRemote(x.pk); setJoined(x.joined); sound('card'); });
+    return () => { s.disconnect(); clock(null); setRemote(undefined); setJoined(0); };
   }, [mode, code]);
 
   function send(a: PokerAction) {

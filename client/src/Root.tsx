@@ -5,6 +5,7 @@ import Checkers from './Checkers';
 import Durak from './Durak';
 import Poker from './Poker';
 import Nardy from './Nardy';
+import Clock from './Clock';
 import Shop from './Shop';
 import { useShop, claimDaily, today } from './data/themesShop';
 import { sound } from './utils/sound';
@@ -69,6 +70,7 @@ export default function Root() {
         <button aria-pressed={shop} onClick={() => { sound('click'); setShop(!shop); }}>🛍 Магазин · 🪙 {save.coins}</button>
       </div>
       {shop && <Shop />}
+      <Clock key={page} />
       <div hidden={shop} className={`page in-${page}`} key={page}>
         {page === 'chess' && <App />}
         {page === 'checkers' && <Checkers uid={uid} invited={invited?.[0] === 'S' ? invited : undefined} />}

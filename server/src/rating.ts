@@ -9,6 +9,7 @@ const load = async (id: number): Promise<Stat | undefined> => hasDb ? (await db(
 
 // кто выиграл: место 0 (w), 1 (b), ничья или партия ещё идёт
 function outcome(code: string, r: Room): 0 | 1 | 'draw' | null {
+  if (r.forfeit !== undefined) return r.forfeit;
   if (code[0] === 'D') return (r.dk?.winner ?? null) as 0 | 1 | 'draw' | null;
   if (code[0] === 'N') return (r.nd?.winner ?? null) as 0 | 1 | null;
   if (code[0] === 'S') { const x = r.ck && result(r.ck); return x ? (x === 'draw' ? 'draw' : x === 'w' ? 0 : 1) : null; }

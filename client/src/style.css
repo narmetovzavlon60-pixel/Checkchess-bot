@@ -125,3 +125,4 @@ nav>button:nth-of-type(3)::after{content:'По очереди на одном т
 .you{text-align:center;border:1px solid transparent;border-radius:18px;padding:4px}.you .hand{margin:0}.you .plate b{display:block;color:var(--accent)}.you .plate b::first-letter{text-transform:uppercase}
 .actions button{border-radius:14px;background:#33465f}.actions .danger{background:#8f3040}.actions .gold{background:var(--accent);color:#1d1504}
 .top{padding-left:38px}
+.clock{max-width:200px;margin:4px auto;text-align:center;padding:6px 12px;border-radius:20px;border:1px solid var(--accent);font-weight:700}.clock.low{color:#ff8a8a;border-color:#ff8a8a}

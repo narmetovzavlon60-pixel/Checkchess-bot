@@ -5,6 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import WebApp from '@twa-dev/sdk';
 import { useReward } from './data/themesShop';
 import { think } from './ai/think';
+import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
@@ -72,8 +73,8 @@ export default function App() {
     s.on('connect', () => { setOnline(true); s.emit('join', { code, id: uid, initData: WebApp.initData }); });
     s.on('disconnect', () => setOnline(false));
     s.on('role', setRole);
-    s.on('state', (v: { fen: string; ready: boolean }) => { setReady(v.ready); apply(v.fen); });
-    return () => { s.disconnect(); setOnline(false); setReady(false); };
+    s.on('state', (v: { fen: string; ready: boolean }) => { clock((v as any).clock); setReady(v.ready); apply(v.fen); });
+    return () => { s.disconnect(); clock(null); setOnline(false); setReady(false); };
   }, [mode, code]);
 
   const start = (m: Mode) => {
