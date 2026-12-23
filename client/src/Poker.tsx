@@ -50,7 +50,7 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
   }, [mode, code]);
 
   function send(a: PokerAction) {
-    if (mode === 'online') { socket.current?.emit('card', { action: a }); return; }
+    if (mode === 'online') { socket.current?.emit('move', { action: a }); return; }
     const next = act(state, state.turn, a);
     if (!next) return;
     sound(next.done ? 'end' : 'chip');
@@ -60,7 +60,7 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
   }
   function deal() {
     sound('card');
-    if (mode === 'online') socket.current?.emit('card', { action: { type: 'deal' } });
+    if (mode === 'online') socket.current?.emit('move', { action: { type: 'deal' } });
     else { setShown(-1); setState(newHand(state.players.length, state)); }
   }
   const begin = (m: Mode) => {

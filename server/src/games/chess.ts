@@ -8,7 +8,7 @@ export const newRoom = (code: string): Room => ({ game: new Chess(), ck: code[0]
 export function seat(r: Room, id: string): 'w' | 'b' | 's' {
   if (r.w === id) return 'w';
   if (r.b === id) return 'b';
-  if (!r.w) { r.w = id; return 'w'; }
+  if (!r.w && (r.b || Math.random() < 0.5)) { r.w = id; return 'w'; }
   if (!r.b) { r.b = id; return 'b'; }
   return 's';
 }

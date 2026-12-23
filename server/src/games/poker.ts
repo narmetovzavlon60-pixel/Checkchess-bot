@@ -40,7 +40,7 @@ export function newHand(count: number, prev?: Poker): Poker {
   const players = Array.from({ length: count }, (_, i) => ({
     chips: prev?.players[i]?.chips || 1000, hand: deck.splice(0, 2), bet: 0, total: 0, folded: false, acted: false,
   }));
-  const dealer = prev ? (prev.dealer + 1) % count : 0;
+  const dealer = prev ? (prev.dealer + 1) % count : Math.floor(Math.random() * count);
   const sb = count === 2 ? dealer : (dealer + 1) % count, bb = (sb + 1) % count;
   const s: Poker = { deck, players, board: [], dealer, turn: bb, current: 20, minRaise: 20, done: false, showdown: false, info: '' };
   put(s, sb, 10); put(s, bb, 20);

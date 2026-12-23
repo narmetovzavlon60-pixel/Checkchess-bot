@@ -9,7 +9,7 @@ function roll(s: Nardy) {
 }
 export function start(): Nardy {
   const own = [0, 1].map(() => Array.from({ length: 24 }, (_, i) => i ? 0 : 15));
-  const s: Nardy = { own, off: [0, 0], turn: 0, dice: [], rolled: [], head: 0, winner: null };
+  const s: Nardy = { own, off: [0, 0], turn: Math.round(Math.random()), dice: [], rolled: [], head: 0, winner: null };
   roll(s);
   return s;
 }

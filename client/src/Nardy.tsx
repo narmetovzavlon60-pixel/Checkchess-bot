@@ -11,22 +11,23 @@ export default function NardyGame({ uid, invited }: { uid: string; invited?: str
   const [mode, setMode] = useState<Mode>(invited ? 'online' : 'menu');
   const [code, setCode] = useState(invited ?? '');
   const [s, setState] = useState<Nardy>(start);
+  const [human, setHuman] = useState(0);
   const [sel, setSel] = useState(-1);
   const [role, setRole] = useState('');
   const [ready, setReady] = useState(false);
   const [rules, setRules] = useState(false);
   const [mute, setMute] = useState(muted);
   const socket = useRef<Socket>();
-  const seat = mode === 'online' ? (role === 'w' ? 0 : role === 'b' ? 1 : -1) : mode === 'bot' ? 0 : s.turn;
+  const seat = mode === 'online' ? (role === 'w' ? 0 : role === 'b' ? 1 : -1) : mode === 'bot' ? human : s.turn;
   const mine = s.winner === null && seat === s.turn && (mode !== 'online' || ready);
   const moves = mine ? legal(s) : [];
   useReward(s.winner !== null, mode !== 'local' && s.winner === seat, mode !== 'local' && seat >= 0 && s.winner === 1 - seat);
 
   useEffect(() => {
-    if (mode !== 'bot' || s.turn !== 1 || s.winner !== null) return;
-    const t = setTimeout(() => { const n = act(s, 1, nardyMove(s)); if (n) { sound('move'); setState(n); } }, 700);
+    if (mode !== 'bot' || s.turn === human || s.winner !== null) return;
+    const t = setTimeout(() => { const n = act(s, s.turn, nardyMove(s)); if (n) { sound('move'); setState(n); } }, 700);
     return () => clearTimeout(t);
-  }, [s, mode]);
+  }, [s, mode, human]);
   useEffect(() => {
     if (mode !== 'online' || !code) return;
     const io_ = io(import.meta.env.VITE_SOCKET_URL);
@@ -48,7 +49,7 @@ export default function NardyGame({ uid, invited }: { uid: string; invited?: str
     setState(n);
   }
   const begin = (m: Mode) => {
-    sound('click'); setState(start()); setSel(-1); setMode(m);
+    sound('click'); setHuman(Math.round(Math.random())); setState(start()); setSel(-1); setMode(m);
     setCode(m === 'online' ? 'N' + Math.random().toString(36).slice(2, 7).toUpperCase().padEnd(5, '0') : '');
   };
   const share = () => WebApp.openTelegramLink('https://t.me/share/url?url=' +
@@ -91,7 +92,7 @@ export default function NardyGame({ uid, invited }: { uid: string; invited?: str
         </nav>
       ) : (
         <>
-          <p aria-live="polite">{s.winner !== null ? `Победили ${s.winner ? 'чёрные' : 'белые'}` : mode === 'online' && !ready ? 'Ждём соперника: отправьте приглашение' : `Ход ${s.turn ? 'чёрных' : 'белых'}${mine ? '' : ', ждите'}`}</p>
+          <p aria-live="polite">{s.winner !== null ? `Победили ${s.winner ? 'чёрные' : 'белые'}` : mode === 'online' && !ready ? 'Ждём соперника: отправьте приглашение' : `Ход ${s.turn ? 'чёрных' : 'белых'}${mine ? ' (вы)' : ', ждите'}`}</p>
           <div className="nardy">
             <div className="row top">{Array.from({ length: 12 }, (_, k) => point(11 - k))}</div>
             <div className="dice">{s.rolled.map((d, k) => <span key={`${k}${d}${s.turn}`}>{'⚀⚁⚂⚃⚄⚅'[d - 1]}</span>)}</div>

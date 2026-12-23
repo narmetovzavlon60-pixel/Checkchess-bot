@@ -14,6 +14,7 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
   const [code, setCode] = useState(invited ?? '');
   const [state, setState] = useState(start);
   const [sel, setSel] = useState<number[]>([]);
+  const [human, setHuman] = useState<'w' | 'b'>('w');
   const [level, setLevel] = useState(2);
   const [flip, setFlip] = useState(true);
   const [mute, setMute] = useState(muted);
@@ -24,7 +25,7 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
   const winner = result(state);
   const moves = winner ? [] : legal(state);
 
-  useReward(!!winner, mode !== 'local' && winner === (mode === 'online' ? role : 'w'), mode !== 'local' && (winner === 'w' || winner === 'b') && role !== 's' && winner !== (mode === 'online' ? role : 'w'));
+  useReward(!!winner, mode !== 'local' && winner === (mode === 'online' ? role : human), mode !== 'local' && (winner === 'w' || winner === 'b') && role !== 's' && winner !== (mode === 'online' ? role : human));
 
   const update = (next: State) => {
     setState((old) => {
@@ -39,9 +40,9 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
   };
 
   useEffect(() => {
-    if (mode !== 'bot' || state.turn !== 'b' || winner) return;
+    if (mode !== 'bot' || state.turn === human || winner) return;
     return think<Move>({ game: 'checkers', state, level }, (m) => update(apply(state, m)));
-  }, [state, mode, level]);
+  }, [state, mode, level, human]);
 
   useEffect(() => {
     if (mode !== 'online' || !code) return;
@@ -54,7 +55,7 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
     return () => { s.disconnect(); setReady(false); };
   }, [mode, code]);
 
-  const canPlay = mode === 'local' || (mode === 'bot' && state.turn === 'w') || (mode === 'online' && ready && role === state.turn);
+  const canPlay = mode === 'local' || (mode === 'bot' && state.turn === human) || (mode === 'online' && ready && role === state.turn);
 
   function click(q: number) {
     if (!canPlay) return;
@@ -68,12 +69,12 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
   }
 
   const begin = (m: Mode) => {
-    sound('click'); setState(start()); setSel([]); setMode(m);
+    sound('click'); setHuman(Math.random() < 0.5 ? 'w' : 'b'); setState(start()); setSel([]); setMode(m);
     setCode(m === 'online' ? random() : '');
   };
   const share = () => WebApp.openTelegramLink('https://t.me/share/url?url=' +
     encodeURIComponent(`https://t.me/${import.meta.env.VITE_BOT_USERNAME}?startapp=room_${code}`));
-  const reversed = mode === 'online' ? role === 'b' : mode === 'local' && flip && state.turn === 'b';
+  const reversed = mode === 'online' ? role === 'b' : mode === 'bot' ? human === 'b' : mode === 'local' && flip && state.turn === 'b';
   const cells = Array.from({ length: 64 }, (_, i) => reversed ? 63 - i : i);
 
   return (

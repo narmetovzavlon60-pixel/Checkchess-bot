@@ -13,7 +13,7 @@ export function deal(transfer: boolean): Durak {
   const hands = [deck.splice(0, 6), deck.splice(0, 6)];
   const trump = deck[0]; // нижняя карта, берётся последней
   const low = (h: number[]) => Math.min(99, ...h.filter((c) => suit(c) === suit(trump)).map(rank));
-  return { deck, hands, table: [], trump, attacker: low(hands[1]) < low(hands[0]) ? 1 : 0, taking: false, transfer, winner: null };
+  return { deck, hands, table: [], trump, attacker: low(hands[1]) === low(hands[0]) ? Math.round(Math.random()) : low(hands[1]) < low(hands[0]) ? 1 : 0, taking: false, transfer, winner: null };
 }
 
 export const actor = (s: Durak) => !s.taking && s.table.some((p) => p.d === undefined) ? 1 - s.attacker : s.attacker;

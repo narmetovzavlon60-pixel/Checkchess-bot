@@ -56,7 +56,7 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
 
   function send(x: Action) {
     if (!mine) return;
-    if (mode === 'online') { socket.current?.emit('card', { action: x }); return; }
+    if (mode === 'online') { socket.current?.emit('move', { action: x }); return; }
     const next = act(state, seat, x);
     if (!next) return;
     sound(next.winner !== null ? 'end' : x.type === 'take' ? 'capture' : 'card');
