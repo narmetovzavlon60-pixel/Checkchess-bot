@@ -68,6 +68,10 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL) {
   bot.command('start', (c) => c.reply('Шахматы, шашки, дурак и покер', {
     reply_markup: new InlineKeyboard().webApp('Играть', process.env.WEBAPP_URL!),
   }));
+  bot.command(['terms', 'privacy'], (c) => c.reply(
+    'Checkchess: только развлечение и обучение, без игры на деньги. Полные условия и политика конфиденциальности внутри приложения.\n\n' +
+    'Checkchess: faqat koʻngilochar va oʻrganish uchun, pulga oʻyin yoʻq. Toʻliq shartlar va maxfiylik siyosati ilova ichida.',
+    { reply_markup: new InlineKeyboard().webApp('Открыть / Ochish', process.env.WEBAPP_URL!) }));
   bot.catch((e) => console.error(e.message));
   bot.start().catch((e) => console.error(e.message));
 }

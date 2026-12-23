@@ -1,10 +1,11 @@
 import { createRoot } from 'react-dom/client';
 import WebApp from '@twa-dev/sdk';
-import Root from './Root';
+import Gate from './Gate';
 import './style.css';
-import { applyThemes, sync } from './data/themesShop';
+import { startTranslation } from './i18n';
+import { applyThemes } from './data/themesShop';
 applyThemes();
-sync();
+startTranslation();
 WebApp.ready();
 WebApp.expand();
-createRoot(document.getElementById('root')!).render(<Root />);
+createRoot(document.getElementById('root')!).render(<Gate />);

@@ -6,6 +6,8 @@ import Durak from './Durak';
 import Poker from './Poker';
 import Nardy from './Nardy';
 import Clock from './Clock';
+import { lang, toggleLang } from './i18n';
+import Legal from './Legal';
 import Shop from './Shop';
 import { useShop, claimDaily, today } from './data/themesShop';
 import { sound } from './utils/sound';
@@ -28,6 +30,7 @@ export default function Root() {
   const [result, setResult] = useState<boolean | null>(null);
   const [top, setTop] = useState<{ name: string; rating: number }[]>([]);
   const [me, setMe] = useState<{ rating: number; wins: number; losses: number; draws: number; place: number } | null>(null);
+  const [legal, setLegal] = useState(false);
   const [shop, setShop] = useState(false);
   const save = useShop();
 
@@ -80,6 +83,7 @@ export default function Root() {
         {page === 'lobby' && (
           <main>
             <header>{avatar}<h1>{user?.first_name ?? 'Гость'}<small>{me ? `Рейтинг ${me.rating} · ${me.place} место · ${me.wins} побед, ${me.losses} поражений, ${me.draws} ничьих` : 'Рейтинг 1000 · сыграйте онлайн'}</small></h1>
+              <button aria-label="Til / Язык" onClick={toggleLang}>{lang === 'ru' ? 'UZ' : 'RU'}</button>
               <button aria-label="Правила" onClick={() => setHelp(!help)}>?</button></header>
             <button className="bonus" disabled={save.daily === today()} onClick={() => { claimDaily(); sound('chip'); }}>
               <span>🪙 <b>{save.coins}</b></span>{save.daily === today() ? 'Бонус получен' : 'Забрать +100'}
@@ -92,6 +96,8 @@ export default function Root() {
                 </button>
               ))}
             </div>
+            <button className="legal-link" onClick={() => setLegal(true)}>{lang === 'ru' ? 'Условия и конфиденциальность' : 'Shartlar va maxfiylik'}</button>
+            {legal && <div className="legal-layer"><Legal onClose={() => setLegal(false)} /></div>}
             {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
               <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
             {top.length > 0 && <><h2>Рейтинг онлайн-игроков</h2><ol className="panel top">{top.map((p, i) => <li key={i}>{p.name}<b>{p.rating}</b></li>)}</ol></>}

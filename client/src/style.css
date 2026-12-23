@@ -126,3 +126,7 @@ nav>button:nth-of-type(3)::after{content:'По очереди на одном т
 .actions button{border-radius:14px;background:#33465f}.actions .danger{background:#8f3040}.actions .gold{background:var(--accent);color:#1d1504}
 .top{padding-left:38px}
 .clock{max-width:200px;margin:4px auto;text-align:center;padding:6px 12px;border-radius:20px;border:1px solid var(--accent);font-weight:700}.clock.low{color:#ff8a8a;border-color:#ff8a8a}
+:lang(uz) nav>button:nth-of-type(1)::after{content:'Xona yarating va doʻstingizni taklif qiling'}
+:lang(uz) nav>button:nth-of-type(2)::after{content:'Mashq, internet shart emas'}
+:lang(uz) nav>button:nth-of-type(3)::after{content:'Bitta telefonda navbat bilan'}
+.legal-link{display:block;margin:8px auto;border:0;background:none;opacity:.7;text-decoration:underline}.legal-layer{position:fixed;inset:0;z-index:30;overflow:auto;background:var(--bg)}
