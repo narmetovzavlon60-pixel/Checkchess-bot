@@ -6,7 +6,7 @@ import Durak from './Durak';
 import Poker from './Poker';
 import Nardy from './Nardy';
 import Shop from './Shop';
-import { useShop } from './data/themesShop';
+import { useShop, claimDaily, today } from './data/themesShop';
 import { sound } from './utils/sound';
 
 const invited = WebApp.initDataUnsafe.start_param?.replace('room_', '');
@@ -76,10 +76,14 @@ export default function Root() {
           <main>
             <header>{avatar}<h1>{user?.first_name ?? 'Гость'}<small>Побед: {save.wins} · Поражений: {save.losses}</small></h1>
               <button aria-label="Правила" onClick={() => setHelp(!help)}>?</button></header>
-            <div className="tiles">
+            <button className="bonus" disabled={save.daily === today()} onClick={() => { claimDaily(); sound('chip'); }}>
+              <span>🪙 <b>{save.coins}</b></span>{save.daily === today() ? 'Бонус получен' : 'Забрать +100'}
+            </button>
+            <h2>Выберите игру</h2>
+            <div className="list">
               {GAMES.map((g) => (
-                <button key={g.id} className={`tile ${g.id}`} onClick={() => go(g.id)}>
-                  <i>{g.icon}</i><b>{g.name}</b><small>{g.hint}</small>
+                <button key={g.id} className={`row-game g-${g.id}`} onClick={() => go(g.id)}>
+                  <i>{g.icon}</i><span><b>{g.name}</b><small>{g.hint}</small></span><em>Играть</em>
                 </button>
               ))}
             </div>

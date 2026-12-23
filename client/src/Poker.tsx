@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import WebApp from '@twa-dev/sdk';
-import { PokerAction, PokerView, newHand, act, view } from './ai/pokerRules';
+import { PokerAction, PokerView, newHand, act, view, evaluate, category, HANDS } from './ai/pokerRules';
 import { useReward } from './data/themesShop';
 import { pokerMove } from './ai/pokerBot';
 import { sound, muted, toggleMute } from './utils/sound';
@@ -71,6 +71,8 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
     encodeURIComponent(`https://t.me/${import.meta.env.VITE_BOT_USERNAME}?startapp=room_${code}`));
   const who = (i: number) => mode !== 'local' && i === seat ? 'Вы' : `Игрок ${i + 1}`;
   const me = v?.players[seat];
+  const own = me?.hand ?? [];
+  const combo = !v || own.length < 2 ? '' : v.board.length >= 3 ? HANDS[category(evaluate([...own, ...v.board]))] : own[0] % 13 === own[1] % 13 ? 'пара' : 'старшая карта';
   const mine = !!v && !v.done && v.turn === seat && !!me;
   const pot = v?.players.reduce((a, p) => a + p.total, 0) ?? 0;
   const raises = !mine || !v || !me || me.acted ? [] : [...new Set([v.current + v.minRaise, v.current + Math.max(pot, v.minRaise), me.bet + me.chips]
@@ -104,27 +106,31 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
       ) : (
         <>
           {v && <>
-            <p aria-live="polite">{v.done ? v.info : `Ходит: ${who(v.turn)}`}</p>
-            <div className="seats">
-              {v.players.map((p, i) => (
-                <div key={i} className={`panel seat ${!v.done && v.turn === i ? 'turn' : ''} ${p.folded ? 'out' : ''}`}>
-                  {who(i)}{i === v.dealer && ' Ⓓ'}<small>🪙 {p.chips}{p.bet > 0 && ` · ставка ${p.bet}`}</small>
-                  <div className="cards mini">{p.hand.length && i !== seat ? <Cards list={p.hand} /> : i !== seat && !p.folded && <><span className="card back" /><span className="card back" /></>}</div>
-                </div>
-              ))}
-            </div>
-            <div className="felt">
-              <span className="pot">Банк 🪙 {pot}</span>
+            <div className="felt poker-felt">
+              <div className="seats">
+                {v.players.map((p, i) => i === seat ? null : (
+                  <div key={i} className={`seat ${!v.done && v.turn === i ? 'turn' : ''} ${p.folded ? 'out' : ''}`}>
+                    <div className="cards mini">{p.hand.length ? <Cards list={p.hand} /> : !p.folded && <><span className="card back" /><span className="card back" /></>}</div>
+                    <span className="plate">{who(i)}{i === v.dealer && ' Ⓓ'}<small>{p.folded ? 'сбросил' : `🪙 ${p.chips}`}</small></span>
+                    {p.bet > 0 && <span className="pot">{p.bet}</span>}
+                  </div>
+                ))}
+              </div>
               <div className="cards">
                 <Cards list={v.board} />
                 {Array.from({ length: 5 - v.board.length }, (_, i) => <span key={i} className="slot" />)}
               </div>
+              <span className="pot">Банк 🪙 {pot}</span>
             </div>
-            {me && <div className="hand cards"><Cards list={me.hand} /></div>}
+            <p className={`banner ${mine ? 'go' : ''}`} aria-live="polite">{v.done ? v.info : mine ? 'Ваш ход' : `Думает ${who(v.turn)}…`}</p>
+            {me && <div className={`you ${mine ? 'turn' : ''}`}>
+              <div className="cards hand"><Cards list={me.hand} /></div>
+              <span className="plate">{combo && <b>{combo}</b>}<small>🪙 {me.chips}{me.bet > 0 && ` · ставка ${me.bet}`}{seat === v.dealer && ' · дилер'}{me.folded && ' · фолд'}</small></span>
+            </div>}
             {mine && me && <div className="actions">
-              <button className="danger" onClick={() => send({ type: 'fold' })}>Фолд</button>
-              <button onClick={() => send({ type: 'call' })}>{v.current > me.bet ? `Колл ${Math.min(v.current - me.bet, me.chips)}` : 'Чек'}</button>
-              {raises.map((x) => <button className="gold" key={x} onClick={() => send({ type: 'raise', to: x })}>{x === me.bet + me.chips ? 'Олл-ин' : 'Рейз до'} {x}</button>)}
+              <button className="danger" onClick={() => send({ type: 'fold' })}>Сбросить</button>
+              <button onClick={() => send({ type: 'call' })}>{v.current > me.bet ? `Уравнять ${Math.min(v.current - me.bet, me.chips)}` : 'Пропустить'}</button>
+              {raises.map((x) => <button className="gold" key={x} onClick={() => send({ type: 'raise', to: x })}>{x === me.bet + me.chips ? 'Ва-банк' : 'Поднять до'} {x}</button>)}
             </div>}
           </>}
           {mode === 'online' && <p className="panel">Комната {code}, игроков {joined} из 4. <button onClick={share}>Пригласить</button></p>}

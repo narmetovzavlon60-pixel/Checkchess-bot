@@ -1,56 +1,62 @@
-let ctx: AudioContext | undefined;
-let hiss: AudioBuffer | undefined;
-const Audio_ = window.AudioContext ?? (window as any).webkitAudioContext;
-// iOS разрешает звук только после касания
-addEventListener('pointerdown', () => { if (Audio_) { ctx ??= new Audio_(); void ctx!.resume(); } });
+type Kind = 'click' | 'move' | 'capture' | 'end' | 'card' | 'chip' | 'win';
 export let muted = localStorage.getItem('muted') === '1';
 export const toggleMute = () => { muted = !muted; localStorage.setItem('muted', muted ? '1' : '0'); return muted; };
+const Ctx = window.AudioContext ?? (window as any).webkitAudioContext;
+let ctx: AudioContext, out: GainNode, room: ConvolverNode, hiss: AudioBuffer;
 
-function envelope(at: number, length: number, volume: number) {
-  const g = ctx!.createGain();
+function init() {
+  if (ctx || !Ctx) return;
+  ctx = new Ctx() as AudioContext;
+  out = ctx.createGain(); out.gain.value = 0.9; out.connect(ctx.destination);
+  const buffer = (seconds: number, fade: number) => {
+    const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, fade);
+    return b;
+  };
+  hiss = buffer(1, 0);
+  // короткое эхо комнаты делает звуки естественнее
+  room = ctx.createConvolver(); room.buffer = buffer(0.35, 3);
+  const wet = ctx.createGain(); wet.gain.value = 0.18;
+  room.connect(wet).connect(out);
+}
+addEventListener('pointerdown', () => { init(); void ctx?.resume(); });
+
+function play(source: AudioScheduledSourceNode, chain: AudioNode, at: number, length: number, volume: number, attack: number) {
+  const g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(volume, at + 0.008);
+  g.gain.exponentialRampToValueAtTime(volume, at + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  g.connect(ctx!.destination);
-  return g;
+  chain.connect(g); g.connect(out); g.connect(room);
+  source.start(at); source.stop(at + length + 0.02);
 }
-// мягкий «деревянный» тон: основная частота и тихий обертон
-function tone(freq: number, delay: number, length: number, volume = 0.16) {
-  const at = ctx!.currentTime + delay;
-  [[1, 1], [2.76, 0.18]].forEach(([ratio, level]) => {
-    const o = ctx!.createOscillator();
-    o.frequency.value = freq * ratio;
-    o.connect(envelope(at, length / ratio, volume * level));
-    o.start(at); o.stop(at + length);
-  });
+function tone(freq: number, delay: number, length: number, volume: number) {
+  const o = ctx.createOscillator();
+  o.frequency.value = freq * (0.98 + Math.random() * 0.04);
+  play(o, o, ctx.currentTime + delay, length, volume, 0.003);
 }
-// шорох и щелчки из отфильтрованного шума
-function noise(freq: number, delay: number, length: number, volume = 0.25) {
-  const at = ctx!.currentTime + delay;
-  if (!hiss) {
-    hiss = ctx!.createBuffer(1, ctx!.sampleRate, ctx!.sampleRate);
-    const data = hiss.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  }
-  const source = ctx!.createBufferSource(), filter = ctx!.createBiquadFilter();
-  source.buffer = hiss;
-  filter.type = 'bandpass'; filter.frequency.value = freq; filter.Q.value = 0.9;
-  source.connect(filter).connect(envelope(at, length, volume));
-  source.start(at); source.stop(at + length);
+function noise(type: BiquadFilterType, from: number, to: number, delay: number, length: number, volume: number, attack = 0.002) {
+  const at = ctx.currentTime + delay, s = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+  s.buffer = hiss; f.type = type; f.Q.value = 1;
+  f.frequency.setValueAtTime(from, at); f.frequency.exponentialRampToValueAtTime(to, at + length);
+  s.connect(f);
+  play(s, f, at, length, volume, attack);
 }
-export function sound(kind: 'click' | 'move' | 'capture' | 'end' | 'card' | 'chip' | 'win') {
-  if (muted || !Audio_) return;
-  ctx ??= new Audio_() as AudioContext;
+// стук дерева: щелчок и два глухих резонанса
+const knock = (delay: number, volume: number) => {
+  noise('bandpass', 2200, 1200, delay, 0.025, volume);
+  tone(190, delay, 0.09, volume * 0.7); tone(430, delay, 0.045, volume * 0.35);
+};
+
+export function sound(kind: Kind) {
+  if (muted) return;
+  init();
+  if (!ctx) return;
   void ctx.resume();
-  if (kind === 'click') tone(880, 0, 0.07, 0.07);
-  if (kind === 'move') { noise(900, 0, 0.05); tone(210, 0, 0.12); }
-  if (kind === 'capture') { noise(600, 0, 0.09, 0.4); tone(150, 0, 0.18); noise(1400, 0.07, 0.05); }
-  if (kind === 'card') noise(2600, 0, 0.16, 0.3);
-  if (kind === 'chip') [0, 0.05, 0.11].forEach((d, i) => { noise(5200, d, 0.035, 0.3); tone(2300 + i * 260, d, 0.06, 0.04); });
-  if (kind === 'end') [392, 523].forEach((f, i) => tone(f, i * 0.14, 0.6, 0.12));
-  if (kind === 'win') {
-    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.15 + i * 0.11, 0.4, 0.13));
-    [523, 659, 784, 1047].forEach((f) => tone(f, 0.85, 1.2, 0.08));
-    [0.2, 0.45, 0.9].forEach((d) => noise(7000, d, 0.3, 0.07));
-  }
+  if (kind === 'click') { noise('bandpass', 3200, 2400, 0, 0.022, 0.12); tone(520, 0, 0.03, 0.04); }
+  if (kind === 'move') knock(0, 0.45);
+  if (kind === 'capture') { knock(0, 0.6); knock(0.085, 0.3); }
+  if (kind === 'card') { noise('lowpass', 5500, 1400, 0, 0.13, 0.22, 0.04); noise('bandpass', 1800, 900, 0.11, 0.035, 0.3); }
+  if (kind === 'chip') [0, 0.055, 0.1].forEach((d) => { tone(2900, d, 0.05, 0.08); tone(4350, d, 0.03, 0.05); noise('highpass', 6000, 6000, d, 0.015, 0.1); });
+  if (kind === 'end') [392, 330].forEach((f, i) => { tone(f, i * 0.16, 0.5, 0.14); tone(f * 4, i * 0.16, 0.12, 0.025); });
+  if (kind === 'win') [523, 659, 784, 1047].forEach((f, i) => { tone(f, 0.1 + i * 0.12, 0.8, 0.13); tone(f * 4, 0.1 + i * 0.12, 0.18, 0.03); });
 }
