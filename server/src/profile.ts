@@ -8,7 +8,7 @@ const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
 async function db(query: string, body?: unknown): Promise<Row[]> {
   const res = await fetch(`${url}/rest/v1/profiles${query}`, {
     method: body ? 'POST' : 'GET',
-    headers: { apikey: key!, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+    headers: { apikey: key!, ...(key!.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) throw new Error(`Supabase ${res.status}`);
