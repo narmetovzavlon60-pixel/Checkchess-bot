@@ -2,7 +2,12 @@
 
 Готово: шахматы, русские шашки и дурак на двоих, покер до 4 игроков (онлайн, бот, на одном экране), звуки, правила, /health, /start.
 Магазин тем за монеты хранится в localStorage.
-Пока нет: Supabase.
+Профиль и рейтинг: без Supabase хранятся в памяти сервера.
+
+## Supabase
+1. Создайте проект на supabase.com.
+2. SQL Editor: выполните schema.sql.
+3. Render, Environment: SUPABASE_URL (Project URL) и SUPABASE_SERVICE_KEY (secret / service_role). Ключ никому не показывайте.
 
 ## Termux
     pkg install git unzip openssh

@@ -22,7 +22,7 @@ export const beats = (s: Durak, d: number, a: number) =>
 
 export function act(s: Durak, seat: number, x: Action): Durak | null {
   if (s.winner !== null || seat !== actor(s)) return null;
-  const n: Durak = structuredClone(s);
+  const n: Durak = JSON.parse(JSON.stringify(s));
   const def = 1 - n.attacker, defending = seat === def;
   if (x.type === 'take') {
     if (!defending) return null;

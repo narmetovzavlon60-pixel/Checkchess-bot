@@ -3,7 +3,7 @@ import { io, Socket } from 'socket.io-client';
 import WebApp from '@twa-dev/sdk';
 import { State, Move, start, legal, apply, result } from './ai/checkersRules';
 import { useReward } from './data/themesShop';
-import { checkersMove } from './ai/checkersBot';
+import { think } from './ai/think';
 import { sound, muted, toggleMute } from './utils/sound';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
@@ -24,7 +24,7 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
   const winner = result(state);
   const moves = winner ? [] : legal(state);
 
-  useReward(!!winner, mode !== 'local' && winner === (mode === 'online' ? role : 'w'));
+  useReward(!!winner, mode !== 'local' && winner === (mode === 'online' ? role : 'w'), mode !== 'local' && (winner === 'w' || winner === 'b') && role !== 's' && winner !== (mode === 'online' ? role : 'w'));
 
   const update = (next: State) => {
     setState((old) => {
@@ -40,8 +40,7 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
 
   useEffect(() => {
     if (mode !== 'bot' || state.turn !== 'b' || winner) return;
-    const t = setTimeout(() => update(apply(state, checkersMove(state, level))), 600);
-    return () => clearTimeout(t);
+    return think<Move>({ game: 'checkers', state, level }, (m) => update(apply(state, m)));
   }, [state, mode, level]);
 
   useEffect(() => {

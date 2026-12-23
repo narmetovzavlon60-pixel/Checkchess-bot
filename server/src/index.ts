@@ -1,9 +1,10 @@
 import express from 'express';
 import cors from 'cors';
+import { profileRoutes } from './profile';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { Bot, InlineKeyboard } from 'grammy';
-import { Room, newRoom, seat, move, moveCheckers, moveDurak, seatPoker, movePoker } from './games/chess';
+import { Room, newRoom, seat, move, moveCheckers, moveDurak, seatPoker, movePoker, moveNardy } from './games/chess';
 import { view as pokerView } from './games/poker';
 import { view as durakView } from './games/durak';
 
@@ -11,6 +12,7 @@ const origin = process.env.WEBAPP_URL?.replace(/\/$/, '') || '*';
 const app = express();
 app.use(cors({ origin }));
 app.get('/health', (_q, res) => { res.send('ok'); });
+profileRoutes(app);
 const http = createServer(app);
 const io = new Server(http, { cors: { origin } });
 const rooms = new Map<string, Room>();
@@ -19,7 +21,7 @@ const view = (r: Room) => ({ fen: r.game.fen(), ck: r.ck, ready: !!(r.w && r.b) 
 async function send(code: string, r: Room) {
   for (const s of await io.in(code).fetchSockets()) {
     const seat = s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1;
-    s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length,
+    s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length, nd: r.nd,
       pk: r.pk && pokerView(r.pk, /^[0-3]$/.test(s.data.role) ? Number(s.data.role) : -1) });
   }
 }
@@ -43,6 +45,7 @@ io.on('connection', (s) => {
     if (!r || !m) return;
     r.touched = Date.now();
     if (code[0] === 'P') movePoker(r, id, m.action);
+    else if (r.nd) moveNardy(r, id, m.action);
     else if (r.dk) moveDurak(r, id, m.action);
     else if (r.ck) moveCheckers(r, id, m.path);
     else if (typeof m.from === 'string' && typeof m.to === 'string') move(r, id, m.from, m.to);

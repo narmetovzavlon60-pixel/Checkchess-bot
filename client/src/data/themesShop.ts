@@ -1,3 +1,4 @@
+import WebApp from '@twa-dev/sdk';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 type Item = { id: string; group: string; name: string; price: number; vars: Record<string, string> };
@@ -25,13 +26,34 @@ export const ITEMS: Item[] = [
   item('app-sunset', 'Тема приложения', 'Закат', 100, { '--bg': '#2b1630', '--fg': '#fff1e6', '--accent': '#ff8a5c' }),
 ];
 
-type Save = { coins: number; owned: string[]; active: Record<string, string>; daily: string };
+type Save = { coins: number; owned: string[]; active: Record<string, string>; daily: string; wins: number; losses: number; updated: number };
 function load(): Save {
-  const fresh: Save = { coins: 100, owned: [], active: {}, daily: '' };
+  const fresh: Save = { coins: 100, owned: [], active: {}, daily: '', wins: 0, losses: 0, updated: 0 };
   try { return { ...fresh, ...JSON.parse(localStorage.getItem('shop') ?? '{}') }; } catch { return fresh; }
 }
 let save = load();
 const listeners = new Set<() => void>();
+const startedWith = save.updated;
+let pulled = false;
+const api = (body: object) => fetch(`${import.meta.env.VITE_SOCKET_URL}/profile`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ initData: WebApp.initData, ...body }),
+}).then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+
+function store(next: Save) {
+  save = next;
+  localStorage.setItem('shop', JSON.stringify(save));
+  applyThemes();
+  listeners.forEach((f) => f());
+}
+export function sync() {
+  if (!WebApp.initData) return;
+  api({}).then((r) => {
+    pulled = true;
+    if (r.save && r.save.updated > startedWith) store({ ...save, ...r.save });
+    else api({ save }).catch(() => {});
+  }).catch(() => setTimeout(sync, 15000));
+}
 
 export function applyThemes() {
   const root = document.documentElement.style;
@@ -40,10 +62,8 @@ export function applyThemes() {
   ITEMS.filter((i) => save.active[i.group] === i.id).forEach((i) => Object.entries(i.vars).forEach(([k, v]) => root.setProperty(k, v)));
 }
 function update(patch: Partial<Save>) {
-  save = { ...save, ...patch };
-  localStorage.setItem('shop', JSON.stringify(save));
-  applyThemes();
-  listeners.forEach((f) => f());
+  store({ ...save, ...patch, updated: Date.now() });
+  if (pulled) api({ save }).catch(() => {});
 }
 export const useShop = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => save);
 
@@ -61,10 +81,13 @@ export const today = () => new Date().toDateString();
 export const claimDaily = () => { if (save.daily !== today()) update({ daily: today(), coins: save.coins + 100 }); };
 
 // 10 монет за участие, ещё 50 за победу
-export function useReward(over: boolean, won: boolean) {
+export function useReward(over: boolean, won: boolean, lost = false) {
   const paid = useRef(over);
   useEffect(() => {
-    if (over && !paid.current) update({ coins: save.coins + (won ? 60 : 10) });
+    if (over && !paid.current) {
+      update({ coins: save.coins + (won ? 60 : 10), wins: save.wins + (won ? 1 : 0), losses: save.losses + (lost ? 1 : 0) });
+      window.dispatchEvent(new CustomEvent('result', { detail: won }));
+    }
     paid.current = over;
   }, [over]);
 }

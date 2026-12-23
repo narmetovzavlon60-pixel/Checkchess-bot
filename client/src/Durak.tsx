@@ -32,7 +32,7 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
   const hidden = mode === 'local' && shown !== seat && state.winner === null;
   const mine = !!v && v.winner === null && v.actor === seat && (mode !== 'online' || ready);
 
-  useReward(!!v && v.winner !== null, mode !== 'local' && v?.winner === seat);
+  useReward(!!v && v.winner !== null, mode !== 'local' && v?.winner === seat, mode !== 'local' && seat >= 0 && v?.winner === 1 - seat);
 
   useEffect(() => {
     if (mode !== 'bot' || actor(state) !== 1 || state.winner !== null) return;
@@ -98,7 +98,7 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
       ) : !v ? <p>Подключаемся к серверу…</p> : (
         <>
           <p aria-live="polite">{v.winner === 'draw' ? 'Ничья' : v.winner !== null ? `${who(1 - v.winner)}: дурак`
-            : mode === 'online' && !ready ? 'Ждём соперника' : `Ходит: ${who(v.actor)}${v.taking ? ' (соперник берёт)' : ''}`}</p>
+            : mode === 'online' && !ready ? 'Ждём соперника: отправьте приглашение' : `${v.actor === seat ? 'Ваш ход' : 'Ходит: ' + who(v.actor)}${v.taking ? ' (соперник берёт)' : ''}`}</p>
           <p>Карт: {v.counts.map((n, i) => `${who(i)} ${n}`).join(', ')}</p>
           {seat >= 0 && <div className="cards mini">{Array.from({ length: v.counts[1 - seat] }, (_, i) => <span key={i} className="card back" />)}</div>}
           <div className="felt"><span className="pot">Козырь {name(v.trump)} · колода {v.deck}</span>

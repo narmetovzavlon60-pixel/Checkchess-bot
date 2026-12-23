@@ -1,31 +1,100 @@
-import { useState } from 'react';
-import Shop from './Shop';
-import { useShop } from './data/themesShop';
+import { useEffect, useState } from 'react';
 import WebApp from '@twa-dev/sdk';
 import App, { uid } from './App';
 import Checkers from './Checkers';
 import Durak from './Durak';
 import Poker from './Poker';
+import Nardy from './Nardy';
+import Shop from './Shop';
+import { useShop } from './data/themesShop';
+import { sound } from './utils/sound';
 
 const invited = WebApp.initDataUnsafe.start_param?.replace('room_', '');
+const user = WebApp.initDataUnsafe.user;
+const GAMES = [
+  { id: 'chess', icon: '♞', name: 'Шахматы', hint: 'Три уровня бота', rules: 'Поставьте мат королю соперника.' },
+  { id: 'checkers', icon: '⛂', name: 'Шашки', hint: 'Русские, с дамками', rules: 'Бить обязательно. Побеждает тот, кто оставил соперника без ходов.' },
+  { id: 'durak', icon: '♠', name: 'Дурак', hint: 'Подкидной и переводной', rules: 'Избавьтесь от всех карт раньше соперника. Козырь бьёт любую некозырную.' },
+  { id: 'poker', icon: '♦', name: 'Покер', hint: 'Техасский Холдем', rules: 'Соберите лучшую комбинацию из 5 карт или заставьте всех сбросить.' },
+  { id: 'nardy', icon: '⚅', name: 'Нарды', hint: 'Длинные, с костями', rules: 'Заведите шашки в дом и выведите все 15 раньше соперника.' },
+];
+const prefix: Record<string, string> = { C: 'chess', S: 'checkers', D: 'durak', P: 'poker', N: 'nardy' };
 
 export default function Root() {
-  const [game, setGame] = useState(invited?.startsWith('S') ? 'checkers' : invited?.startsWith('D') ? 'durak' : invited?.startsWith('P') ? 'poker' : 'chess');
+  const [page, setPage] = useState(prefix[invited?.[0] ?? ''] ?? 'lobby');
+  const [splash, setSplash] = useState(true);
+  const [help, setHelp] = useState(false);
+  const [result, setResult] = useState<boolean | null>(null);
+  const [top, setTop] = useState<{ name: string; wins: number }[]>([]);
   const [shop, setShop] = useState(false);
-  const { coins } = useShop();
+  const save = useShop();
+
+  useEffect(() => {
+    const t = setTimeout(() => setSplash(false), 1700);
+    const done = (e: Event) => {
+      const won = (e as CustomEvent<boolean>).detail;
+      setResult(won);
+      if (won) { sound('win'); WebApp.HapticFeedback.notificationOccurred('success'); }
+      setTimeout(() => setResult(null), 2600);
+    };
+    window.addEventListener('result', done);
+    return () => { clearTimeout(t); window.removeEventListener('result', done); };
+  }, []);
+  useEffect(() => {
+    if (page !== 'lobby') return;
+    fetch(`${import.meta.env.VITE_SOCKET_URL}/top`).then((r) => r.json()).then(setTop).catch(() => {});
+  }, [page]);
+
+  const go = (id: string) => { sound('click'); setPage(id); setShop(false); };
+  const avatar = user?.photo_url
+    ? <img className="avatar" src={user.photo_url} alt="" />
+    : <span className="avatar">{user?.first_name[0] ?? '♛'}</span>;
+
+  if (splash) return (
+    <div className="splash">
+      <div className="logo">♛</div>
+      <h1>Game Hub</h1>
+      {avatar}
+      <p>{user?.first_name ?? 'Гость'} · 🪙 {save.coins}</p>
+      <div className="loader" />
+    </div>
+  );
   return (
     <>
       <div className="tabs">
-        <button aria-pressed={game === 'chess'} onClick={() => { setGame('chess'); setShop(false); }}>Шахматы</button>
-        <button aria-pressed={game === 'checkers'} onClick={() => { setGame('checkers'); setShop(false); }}>Шашки</button>
-        <button aria-pressed={game === 'durak'} onClick={() => { setGame('durak'); setShop(false); }}>Дурак</button>
-        <button aria-pressed={game === 'poker'} onClick={() => { setGame('poker'); setShop(false); }}>Покер</button>
-        <button aria-pressed={shop} onClick={() => setShop(!shop)}>🪙 {coins}</button>
+        <button onClick={() => go('lobby')}>⌂ Игры</button>
+        <button aria-pressed={shop} onClick={() => { sound('click'); setShop(!shop); }}>🛍 Магазин · 🪙 {save.coins}</button>
       </div>
       {shop && <Shop />}
-      <div hidden={shop}>
-      {game === 'poker' ? <Poker uid={uid} invited={invited?.startsWith('P') ? invited : undefined} /> : game === 'durak' ? <Durak uid={uid} invited={invited?.startsWith('D') ? invited : undefined} /> : game === 'chess' ? <App /> : <Checkers uid={uid} invited={invited?.startsWith('S') ? invited : undefined} />}
+      <div hidden={shop} className={`page in-${page}`} key={page}>
+        {page === 'chess' && <App />}
+        {page === 'checkers' && <Checkers uid={uid} invited={invited?.[0] === 'S' ? invited : undefined} />}
+        {page === 'durak' && <Durak uid={uid} invited={invited?.[0] === 'D' ? invited : undefined} />}
+        {page === 'poker' && <Poker uid={uid} invited={invited?.[0] === 'P' ? invited : undefined} />}
+        {page === 'nardy' && <Nardy uid={uid} invited={invited?.[0] === 'N' ? invited : undefined} />}
+        {page === 'lobby' && (
+          <main>
+            <header>{avatar}<h1>{user?.first_name ?? 'Гость'}<small>Побед: {save.wins} · Поражений: {save.losses}</small></h1>
+              <button aria-label="Правила" onClick={() => setHelp(!help)}>?</button></header>
+            <div className="tiles">
+              {GAMES.map((g) => (
+                <button key={g.id} className={`tile ${g.id}`} onClick={() => go(g.id)}>
+                  <i>{g.icon}</i><b>{g.name}</b><small>{g.hint}</small>
+                </button>
+              ))}
+            </div>
+            {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
+              <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
+            {top.length > 0 && <><h2>Рейтинг по победам</h2><ol className="panel top">{top.map((p, i) => <li key={i}>{p.name}<b>{p.wins}</b></li>)}</ol></>}
+          </main>
+        )}
       </div>
+      {result !== null && (
+        <div className={`result ${result ? 'won' : ''}`} onClick={() => setResult(null)}>
+          {result && Array.from({ length: 24 }, (_, i) => <span key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 8) * 0.1}s`, background: `hsl(${i * 47} 90% 62%)` }} />)}
+          <div><i>{result ? '🏆' : '🏁'}</i>{result ? 'Победа!' : 'Партия окончена'}<small>+{result ? 60 : 10} монет</small></div>
+        </div>
+      )}
     </>
   );
 }

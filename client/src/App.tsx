@@ -4,7 +4,7 @@ import { Chessboard } from 'react-chessboard';
 import { io, Socket } from 'socket.io-client';
 import WebApp from '@twa-dev/sdk';
 import { useReward } from './data/themesShop';
-import { botMove } from './ai/chessBot';
+import { think } from './ai/think';
 import { sound, muted, toggleMute } from './utils/sound';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
@@ -30,7 +30,7 @@ export default function App() {
   const game = new Chess(fen);
   const turn = game.turn();
 
-  useReward(game.isGameOver(), mode !== 'local' && game.isCheckmate() && turn !== (mode === 'online' ? role : 'w'));
+  useReward(game.isGameOver(), mode !== 'local' && game.isCheckmate() && turn !== (mode === 'online' ? role : 'w'), mode !== 'local' && role !== 's' && game.isCheckmate() && turn === (mode === 'online' ? role : 'w'));
 
   const apply = (next: string) => {
     const count = (f: string) => f.split(' ')[0].replace(/[^a-z]/gi, '').length;
@@ -57,12 +57,11 @@ export default function App() {
 
   useEffect(() => {
     if (mode !== 'bot' || turn !== 'b' || game.isGameOver()) return;
-    const t = setTimeout(() => {
+    return think<{ from: string; to: string }>({ game: 'chess', state: fen, level }, (m) => {
       const g = new Chess(fen);
-      g.move(botMove(fen, level));
+      g.move({ ...m, promotion: 'q' });
       apply(g.fen());
-    }, 500);
-    return () => clearTimeout(t);
+    });
   }, [fen, mode, level]);
 
   useEffect(() => {

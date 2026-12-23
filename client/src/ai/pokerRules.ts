@@ -50,7 +50,7 @@ export function newHand(count: number, prev?: Poker): Poker {
 
 export function act(s: Poker, seat: number, a: PokerAction): Poker | null {
   if (s.done || seat !== s.turn) return null;
-  const n: Poker = structuredClone(s), p = n.players[seat];
+  const n: Poker = JSON.parse(JSON.stringify(s)), p = n.players[seat];
   if (a.type === 'fold') p.folded = true;
   else if (a.type === 'call') put(n, seat, n.current - p.bet);
   else if (a.type === 'raise') {
