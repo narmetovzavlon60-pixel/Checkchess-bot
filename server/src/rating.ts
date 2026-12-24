@@ -60,7 +60,8 @@ export function ratingRoutes(app: Express) {
       const s = await load(u.id);
       if (!s) { res.json(null); return; }
       const above = hasDb ? (await db(`ratings?select=id&rating=gt.${s.rating}`)).length : [...memory.values()].filter((x) => x.rating > s.rating).length;
-      res.json({ ...s, place: above + 1 });
+      const own = hasDb ? await db(`game_ratings?id=eq.${u.id}`).catch(() => []) : [...games.values()].filter((x) => x.id === u.id);
+      res.json({ ...s, place: above + 1, games: own });
     } catch (e) { console.error(e); res.sendStatus(500); }
   });
 }

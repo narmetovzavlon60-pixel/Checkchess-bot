@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import WebApp from '@twa-dev/sdk';
 import { uid } from './uid';
+import { league } from './league';
 import Clock from './Clock';
 import { lang, toggleLang } from './i18n';
 import Legal from './Legal';
@@ -12,6 +13,7 @@ const Durak = lazy(() => import('./Durak'));
 const Poker = lazy(() => import('./Poker'));
 const Nardy = lazy(() => import('./Nardy'));
 const Shop = lazy(() => import('./Shop'));
+const Profile = lazy(() => import('./Profile'));
 const Awards = lazy(() => import('./Awards'));
 const Tournament = lazy(() => import('./Tournament'));
 
@@ -88,12 +90,13 @@ export default function Root() {
         {page === 'checkers' && <Checkers uid={uid} invited={invited?.[0] === 'S' ? invited : undefined} />}
         {page === 'durak' && <Durak uid={uid} invited={invited?.[0] === 'D' ? invited : undefined} />}
         {page === 'poker' && <Poker uid={uid} invited={invited?.[0] === 'P' ? invited : undefined} />}
+        {page === 'profile' && <Profile />}
         {page === 'awards' && <Awards />}
         {page === 'tour' && <Tournament invited={invited?.[0] === 'T' ? invited : undefined} />}
         {page === 'nardy' && <Nardy uid={uid} invited={invited?.[0] === 'N' ? invited : undefined} />}
         {page === 'lobby' && (
           <main>
-            <header>{avatar}<h1>{user?.first_name ?? 'Гость'}<small>{me ? `Рейтинг ${me.rating} · ${me.place} место · ${me.wins} побед, ${me.losses} поражений, ${me.draws} ничьих` : 'Рейтинг 1000 · сыграйте онлайн'}</small></h1>
+            <header><button className="me" aria-label="Профиль" onClick={() => go('profile')}>{avatar}</button><h1 onClick={() => go('profile')}>{user?.first_name ?? 'Гость'}<small>{league(me?.rating ?? 1000).icon} {league(me?.rating ?? 1000).name} · {me?.rating ?? 1000} · Профиль ›</small></h1>
               <button aria-label="Til / Язык" onClick={toggleLang}>{lang === 'ru' ? 'UZ' : 'RU'}</button>
               <button aria-label="Правила" onClick={() => setHelp(!help)}>?</button></header>
             <button className="bonus" disabled={save.daily === today()} onClick={() => { claimDaily(); sound('chip'); }}>
