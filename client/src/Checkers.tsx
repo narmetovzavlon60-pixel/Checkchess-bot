@@ -52,7 +52,7 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
     s.on('connect', () => s.emit('join', { code, id: uid, initData: WebApp.initData }));
     s.on('disconnect', () => setReady(false));
     s.on('role', setRole);
-    s.on('state', (v: { ck: State; ready: boolean }) => { clock((v as any).clock); setReady(v.ready); update(v.ck); });
+    s.on('state', (v: { ck: State; ready: boolean }) => { clock((v as any).clock, s); setReady(v.ready); update(v.ck); });
     return () => { s.disconnect(); clock(null); setReady(false); };
   }, [mode, code]);
 

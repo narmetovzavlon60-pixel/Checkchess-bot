@@ -12,7 +12,7 @@ type Mode = 'menu' | 'bot' | 'local' | 'online';
 const random = () => Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
 export const uid = localStorage.getItem('uid') ?? random() + random() + random();
 localStorage.setItem('uid', uid);
-const param = WebApp.initDataUnsafe.start_param?.replace('room_', '');
+const param = (sessionStorage.getItem('room') || WebApp.initDataUnsafe.start_param)?.replace('room_', '');
 const invited = param?.startsWith('C') ? param : undefined;
 
 export default function App() {
@@ -73,7 +73,7 @@ export default function App() {
     s.on('connect', () => { setOnline(true); s.emit('join', { code, id: uid, initData: WebApp.initData }); });
     s.on('disconnect', () => setOnline(false));
     s.on('role', setRole);
-    s.on('state', (v: { fen: string; ready: boolean }) => { clock((v as any).clock); setReady(v.ready); apply(v.fen); });
+    s.on('state', (v: { fen: string; ready: boolean }) => { clock((v as any).clock, s); setReady(v.ready); apply(v.fen); });
     return () => { s.disconnect(); clock(null); setOnline(false); setReady(false); };
   }, [mode, code]);
 

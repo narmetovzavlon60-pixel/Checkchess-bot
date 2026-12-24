@@ -36,7 +36,7 @@ export default function NardyGame({ uid, invited }: { uid: string; invited?: str
     io_.on('connect', () => io_.emit('join', { code, id: uid, initData: WebApp.initData }));
     io_.on('disconnect', () => setReady(false));
     io_.on('role', setRole);
-    io_.on('state', (x: { nd: Nardy; ready: boolean }) => { clock((x as any).clock); setState(x.nd); setReady(x.ready); setSel(-1); sound('move'); });
+    io_.on('state', (x: { nd: Nardy; ready: boolean }) => { clock((x as any).clock, io_); setState(x.nd); setReady(x.ready); setSel(-1); sound('move'); });
     return () => { io_.disconnect(); clock(null); setReady(false); };
   }, [mode, code]);
 

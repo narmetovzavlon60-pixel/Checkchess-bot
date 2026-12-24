@@ -3,6 +3,8 @@ import cors from 'cors';
 import { profileRoutes, user } from './profile';
 import { ratingRoutes, settle } from './rating';
 import { arm, expire } from './clock';
+import { resign, rematch } from './match';
+import { outcome } from './rating';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { Bot, InlineKeyboard } from 'grammy';
@@ -26,7 +28,9 @@ async function send(code: string, r: Room) {
   for (const s of await io.in(code).fetchSockets()) {
     const seat = s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1;
     s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length,
-      clock: { left: r.deadline ? r.deadline - Date.now() : null, lost: r.forfeit === undefined || seat < 0 ? null : seat !== r.forfeit }, nd: r.nd,
+      clock: { left: r.deadline ? r.deadline - Date.now() : null, lost: r.forfeit === undefined || seat < 0 ? null : seat !== r.forfeit,
+        over: outcome(code, r) !== null, reason: r.reason, code, player: seat >= 0 || code[0] === 'P',
+        voted: !!r.votes?.includes(s.data.id), offered: !!r.votes?.some((v) => v !== s.data.id) }, nd: r.nd,
       pk: r.pk && pokerView(r.pk, /^[0-3]$/.test(s.data.role) ? Number(s.data.role) : -1) });
   }
 }
@@ -38,6 +42,7 @@ io.on('connection', (s) => {
     if (code) s.leave(code);
     code = p.code; id = p.id;
     const r = rooms.get(code) ?? newRoom(code);
+    s.data.id = id;
     rooms.set(code, r);
     r.touched = Date.now();
     s.join(code);
@@ -45,6 +50,21 @@ io.on('connection', (s) => {
     s.emit('role', s.data.role);
     const who = user(p.initData);
     if (who && (s.data.role === 'w' || s.data.role === 'b')) (r.tg ??= {})[id] = who;
+    void send(code, r);
+  });
+  s.on('resign', () => {
+    const r = rooms.get(code);
+    if (r && resign(code, r, id)) { void settle(code, r); void send(code, r); }
+  });
+  s.on('rematch', async () => {
+    const r = rooms.get(code);
+    if (!r) return;
+    if (rematch(code, r, id)) {
+      for (const x of await io.in(code).fetchSockets()) {
+        x.data.role = x.data.id === r.w ? 'w' : x.data.id === r.b ? 'b' : 's';
+        x.emit('role', x.data.role);
+      }
+    }
     void send(code, r);
   });
   s.on('move', (m: { from?: unknown; to?: unknown; path?: unknown; action?: any }) => {

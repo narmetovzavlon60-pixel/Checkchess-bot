@@ -130,3 +130,5 @@ nav>button:nth-of-type(3)::after{content:'По очереди на одном т
 :lang(uz) nav>button:nth-of-type(2)::after{content:'Mashq, internet shart emas'}
 :lang(uz) nav>button:nth-of-type(3)::after{content:'Bitta telefonda navbat bilan'}
 .legal-link{display:block;margin:8px auto;border:0;background:none;opacity:.7;text-decoration:underline}.legal-layer{position:fixed;inset:0;z-index:30;overflow:auto;background:var(--bg)}
+.match{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px}.match .clock{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chips button{padding:6px 10px;font-size:13px}

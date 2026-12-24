@@ -46,7 +46,7 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
     socket.current = s;
     s.on('connect', () => s.emit('join', { code, id: uid, initData: WebApp.initData }));
     s.on('role', setRole);
-    s.on('state', (x: { pk?: PokerView; joined: number }) => { clock((x as any).clock); setRemote(x.pk); setJoined(x.joined); sound('card'); });
+    s.on('state', (x: { pk?: PokerView; joined: number }) => { clock((x as any).clock, s); setRemote(x.pk); setJoined(x.joined); sound('card'); });
     return () => { s.disconnect(); clock(null); setRemote(undefined); setJoined(0); };
   }, [mode, code]);
 

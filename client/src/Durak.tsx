@@ -57,7 +57,7 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
     s.on('connect', () => s.emit('join', { code, id: uid, initData: WebApp.initData }));
     s.on('disconnect', () => setReady(false));
     s.on('role', setRole);
-    s.on('state', (x: { dk: View; ready: boolean }) => { clock((x as any).clock); setRemote(x.dk); setReady(x.ready); setTarget(undefined); sound('card'); });
+    s.on('state', (x: { dk: View; ready: boolean }) => { clock((x as any).clock, s); setRemote(x.dk); setReady(x.ready); setTarget(undefined); sound('card'); });
     return () => { s.disconnect(); clock(null); setRemote(undefined); setReady(false); };
   }, [mode, code]);
 

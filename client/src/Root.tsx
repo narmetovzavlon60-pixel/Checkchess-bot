@@ -12,7 +12,7 @@ import Shop from './Shop';
 import { useShop, claimDaily, today } from './data/themesShop';
 import { sound } from './utils/sound';
 
-const invited = WebApp.initDataUnsafe.start_param?.replace('room_', '');
+const invited = (sessionStorage.getItem('room') || WebApp.initDataUnsafe.start_param)?.replace('room_', '');
 const user = WebApp.initDataUnsafe.user;
 const GAMES = [
   { id: 'chess', icon: '♞', name: 'Шахматы', hint: 'Три уровня бота', rules: 'Поставьте мат королю соперника.' },
@@ -26,6 +26,7 @@ const prefix: Record<string, string> = { C: 'chess', S: 'checkers', D: 'durak', 
 export default function Root() {
   const [page, setPage] = useState(prefix[invited?.[0] ?? ''] ?? 'lobby');
   const [splash, setSplash] = useState(true);
+  const [board, setBoard] = useState('');
   const [help, setHelp] = useState(false);
   const [result, setResult] = useState<boolean | null>(null);
   const [top, setTop] = useState<{ name: string; rating: number }[]>([]);
@@ -34,7 +35,11 @@ export default function Root() {
   const [shop, setShop] = useState(false);
   const save = useShop();
 
+  // незаконченная партия за последние 30 минут
+  const last = (() => { try { const x = JSON.parse(localStorage.getItem('last') ?? 'null'); return x && Date.now() - x.at < 18e5 ? x.code as string : ''; } catch { return ''; } })();
+  const resume = () => { sessionStorage.setItem('room', last); location.reload(); };
   useEffect(() => {
+    sessionStorage.removeItem('room');
     const t = setTimeout(() => setSplash(false), 1700);
     const done = (e: Event) => {
       const won = (e as CustomEvent<boolean>).detail;
@@ -47,10 +52,10 @@ export default function Root() {
   }, []);
   useEffect(() => {
     if (page !== 'lobby') return;
-    fetch(`${import.meta.env.VITE_SOCKET_URL}/top`).then((r) => r.json()).then(setTop).catch(() => {});
+    fetch(`${import.meta.env.VITE_SOCKET_URL}/top?game=${board}`).then((r) => (r.ok ? r.json() : [])).then(setTop).catch(() => setTop([]));
     fetch(`${import.meta.env.VITE_SOCKET_URL}/me`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: WebApp.initData }) })
       .then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => {});
-  }, [page]);
+  }, [page, board]);
 
   const go = (id: string) => { sound('click'); setPage(id); setShop(false); };
   const avatar = user?.photo_url
@@ -88,6 +93,7 @@ export default function Root() {
             <button className="bonus" disabled={save.daily === today()} onClick={() => { claimDaily(); sound('chip'); }}>
               <span>🪙 <b>{save.coins}</b></span>{save.daily === today() ? 'Бонус получен' : 'Забрать +100'}
             </button>
+            {last && <button className="bonus" onClick={resume}>↩ Вернуться в партию<span>{last}</span></button>}
             <h2>Выберите игру</h2>
             <div className="list">
               {GAMES.map((g) => (
@@ -100,7 +106,11 @@ export default function Root() {
             {legal && <div className="legal-layer"><Legal onClose={() => setLegal(false)} /></div>}
             {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
               <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
-            {top.length > 0 && <><h2>Рейтинг онлайн-игроков</h2><ol className="panel top">{top.map((p, i) => <li key={i}>{p.name}<b>{p.rating}</b></li>)}</ol></>}
+            <h2>Рейтинг онлайн-игроков</h2>
+            <div className="chips">{[['', 'Все'], ['C', 'Шахматы'], ['S', 'Шашки'], ['D', 'Дурак'], ['N', 'Нарды']].map(([id, name]) =>
+              <button key={id} aria-pressed={board === id} onClick={() => { sound('click'); setTop([]); setBoard(id); }}>{name}</button>)}</div>
+            {top.length > 0 ? <ol className="panel top">{top.map((p, i) => <li key={i}>{p.name}<b>{p.rating}</b></li>)}</ol>
+              : <p className="panel">Пока никого. Сыграйте онлайн первым.</p>}
           </main>
         )}
       </div>

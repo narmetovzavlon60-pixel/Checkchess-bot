@@ -17,3 +17,16 @@ create table if not exists ratings (
 );
 alter table ratings enable row level security;
 grant select, insert, update on table public.ratings to service_role;
+
+create table if not exists game_ratings (
+  id bigint not null,
+  game text not null,
+  name text not null,
+  rating int not null default 1000,
+  wins int not null default 0,
+  losses int not null default 0,
+  draws int not null default 0,
+  primary key (id, game)
+);
+alter table game_ratings enable row level security;
+grant select, insert, update on table public.game_ratings to service_role;
