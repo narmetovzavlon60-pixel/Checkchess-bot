@@ -3,6 +3,7 @@ import type { Room } from './games/chess';
 import { start as checkers } from './games/checkers';
 import { deal } from './games/durak';
 import { start as nardy } from './games/nardy';
+import { startCorners } from './games/corners';
 import { outcome } from './rating';
 import { match } from './tournament';
 
@@ -22,7 +23,7 @@ export function rematch(code: string, r: Room, id: string): boolean {
   if (r.votes.length < 2) return false;
   [r.w, r.b] = [r.b, r.w];
   r.game = new Chess();
-  if (r.ck) r.ck = checkers();
+  if (r.ck) r.ck = r.ck.u ? startCorners() : checkers();
   if (r.dk) r.dk = deal(code[1] === 'T');
   if (r.nd) r.nd = nardy();
   r.votes = [];
@@ -32,7 +33,7 @@ export function rematch(code: string, r: Room, id: string): boolean {
   return true;
 }
 export function draw(code: string, r: Room, id: string): boolean {
-  if (!['C', 'S'].includes(code[0]) || seatOf(r, id) < 0 || !r.w || !r.b || outcome(code, r) !== null) return false;
+  if (!['C', 'S', 'U'].includes(code[0]) || seatOf(r, id) < 0 || !r.w || !r.b || outcome(code, r) !== null) return false;
   if (r.drawBy && r.drawBy !== id) r.agreed = true;
   else r.drawBy = id;
   return true;

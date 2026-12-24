@@ -1,4 +1,5 @@
-export type State = { board: string; turn: 'w' | 'b'; quiet: number };
+export type State = { board: string; turn: 'w' | 'b'; quiet: number; u?: boolean };
+import { cornerMoves, cornerApply, cornerResult } from './corners';
 export type Move = { path: number[]; taken: number[] };
 export const start = (): State => ({
   board: Array.from({ length: 64 }, (_, i) => ((i >> 3) + (i & 7)) % 2 === 0 ? '.' : i < 24 ? 'b' : i >= 40 ? 'w' : '.').join(''),
@@ -32,6 +33,7 @@ function jumps(b: string[], p: number, king: boolean, side: string, path: number
 }
 
 export function legal(s: State): Move[] {
+  if (s.u) return cornerMoves(s);
   const takes: Move[] = [], steps: Move[] = [];
   [...s.board].forEach((piece, p) => {
     if (piece.toLowerCase() !== s.turn) return;
@@ -51,6 +53,7 @@ export function legal(s: State): Move[] {
 }
 
 export function apply(s: State, m: Move): State {
+  if (s.u) return cornerApply(s, m);
   const b = [...s.board];
   let piece = b[m.path[0]];
   const king = piece !== s.turn;
@@ -62,4 +65,4 @@ export function apply(s: State, m: Move): State {
 }
 
 export const result = (s: State): 'w' | 'b' | 'draw' | null =>
-  !legal(s).length ? (s.turn === 'w' ? 'b' : 'w') : s.quiet >= 30 ? 'draw' : null;
+  s.u ? cornerResult(s) : !legal(s).length ? (s.turn === 'w' ? 'b' : 'w') : s.quiet >= 30 ? 'draw' : null;

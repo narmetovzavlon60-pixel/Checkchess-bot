@@ -4,16 +4,17 @@ import WebApp from '@twa-dev/sdk';
 import { State, Move, start, legal, apply, result } from './ai/checkersRules';
 import { useReward } from './data/themesShop';
 import { think } from './ai/think';
+import { startCorners } from './ai/corners';
 import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
-const random = () => 'S' + Math.random().toString(36).slice(2, 7).toUpperCase().padEnd(5, '0');
+const random = (p: string) => p + Math.random().toString(36).slice(2, 7).toUpperCase().padEnd(5, '0');
 
-export default function Checkers({ uid, invited }: { uid: string; invited?: string }) {
+export default function Checkers({ uid, invited, corners }: { uid: string; invited?: string; corners?: boolean }) {
   const [mode, setMode] = useState<Mode>(invited ? 'online' : 'menu');
   const [code, setCode] = useState(invited ?? '');
-  const [state, setState] = useState(start);
+  const [state, setState] = useState(corners ? startCorners : start);
   const [sel, setSel] = useState<number[]>([]);
   const [human, setHuman] = useState<'w' | 'b'>('w');
   const [level, setLevel] = useState(2);
@@ -70,8 +71,8 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
   }
 
   const begin = (m: Mode) => {
-    sound('click'); setHuman(Math.random() < 0.5 ? 'w' : 'b'); setState(start()); setSel([]); setMode(m);
-    setCode(m === 'online' ? random() : '');
+    sound('click'); setHuman(Math.random() < 0.5 ? 'w' : 'b'); setState(corners ? startCorners() : start()); setSel([]); setMode(m);
+    setCode(m === 'online' ? random(corners ? 'U' : 'S') : '');
   };
   const share = () => WebApp.openTelegramLink('https://t.me/share/url?url=' +
     encodeURIComponent(`https://t.me/${import.meta.env.VITE_BOT_USERNAME}?startapp=room_${code}`));
@@ -82,11 +83,12 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
     <main>
       <header>
         {mode !== 'menu' && <button onClick={() => begin('menu')}>Меню</button>}
-        <h1>Шашки</h1>
+        <h1>{corners ? 'Уголки' : 'Шашки'}</h1>
         <button aria-label="Звук" onClick={() => setMute(toggleMute())}>{mute ? '🔇' : '🔊'}</button>
         <button aria-label="Правила" onClick={() => setRules(!rules)}>?</button>
       </header>
-      {rules && <p className="panel">Простая ходит по диагонали вперёд, бьёт вперёд и назад. Дамка ходит на любое расстояние. Бить обязательно, серию нужно довести до конца, нажимая клетки по очереди. Кто не может ходить, проиграл. 15 ходов каждой стороны только дамками без взятий: ничья.</p>}
+      {rules && corners && <p className="panel">Переведите все 9 шашек в угол соперника. Ход на соседнюю клетку или прыжками через любые шашки, по горизонтали и вертикали. За 40 ходов нужно освободить свой угол, иначе поражение.</p>}
+      {rules && !corners && <p className="panel">Простая ходит по диагонали вперёд, бьёт вперёд и назад. Дамка ходит на любое расстояние. Бить обязательно, серию нужно довести до конца, нажимая клетки по очереди. Кто не может ходить, проиграл. 15 ходов каждой стороны только дамками без взятий: ничья.</p>}
       {mode === 'menu' ? (
         <nav>
           <button onClick={() => begin('online')}>Онлайн (комната)</button>
@@ -107,7 +109,7 @@ export default function Checkers({ uid, invited }: { uid: string; invited?: stri
               const p = state.board[q];
               return (
                 <button key={q} onClick={() => click(q)} aria-label={`Клетка ${'abcdefgh'[q & 7]}${8 - (q >> 3)}`}
-                  className={`${((q >> 3) + (q & 7)) % 2 ? 'dark' : ''} ${sel.includes(q) ? 'sel' : ''}`}>
+                  className={`${((q >> 3) + (q & 7)) % 2 ? 'dark' : ''} ${sel.includes(q) ? 'sel' : ''} ${corners && sel.length && moves.some((m) => m.path[0] === sel[0] && m.path[1] === q) ? 'target' : ''}`}>
                   {p !== '.' && <i className={p.toLowerCase()}>{p === p.toUpperCase() ? '♛' : ''}</i>}
                 </button>
               );

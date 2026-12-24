@@ -13,7 +13,7 @@ function mover(code: string, r: Room): number | null {
   if (!r.w || !r.b || r.forfeit !== undefined || r.agreed) return null;
   if (code[0] === 'D') return r.dk && r.dk.winner === null ? actor(r.dk) : null;
   if (code[0] === 'N') return r.nd && r.nd.winner === null ? r.nd.turn : null;
-  if (code[0] === 'S') return r.ck && !result(r.ck) ? (r.ck.turn === 'w' ? 0 : 1) : null;
+  if (code[0] === 'S' || code[0] === 'U') return r.ck && !result(r.ck) ? (r.ck.turn === 'w' ? 0 : 1) : null;
   return r.game.isGameOver() ? null : r.game.turn() === 'w' ? 0 : 1;
 }
 // новый отсчёт только после изменения позиции; повторный вход время не добавляет
@@ -23,7 +23,7 @@ export function arm(code: string, r: Room) {
   const sig = JSON.stringify([r.game.fen(), r.ck, r.dk, r.nd, r.pk]);
   if (sig === r.sig) return;
   r.drawBy = undefined;
-  if (code[0] === 'C' || code[0] === 'S') {
+  if (['C', 'S', 'U'].includes(code[0])) {
     const now = Date.now();
     r.bank ??= [BANK, BANK];
     if (r.since !== undefined) r.bank[r.turnOf!] = Math.max(0, r.bank[r.turnOf!] - (now - r.since)) + INC;

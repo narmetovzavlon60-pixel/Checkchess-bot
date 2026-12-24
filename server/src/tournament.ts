@@ -42,7 +42,7 @@ export function tournamentRoutes(app: Express) {
       const { action, game, id } = req.body;
       const me = { id: u.id, name: u.first_name.slice(0, 32) };
       let t = tours.get(String(id));
-      if (action === 'create' && ['C', 'S', 'D', 'N'].includes(game)) {
+      if (action === 'create' && ['C', 'S', 'D', 'N', 'U'].includes(game)) {
         t = { id: 'T' + rand(5), game, owner: u.id, players: [me], started: false, pairs: [] };
         await save(t);
       }

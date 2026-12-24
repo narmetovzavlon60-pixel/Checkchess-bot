@@ -1,10 +1,11 @@
 import { Chess } from 'chess.js';
 import { Durak, deal, act, Action } from './durak';
+import { startCorners } from './corners';
 import { Poker, newHand, act as pokerAct } from './poker';
 import * as nardy from './nardy';
 import { State, start, legal, apply, result } from './checkers';
 export type Room = { game: Chess; ck?: State; dk?: Durak; pk?: Poker; ids: string[]; tg?: Record<string, { id: number; first_name: string }>; rated?: boolean; deadline?: number; sig?: string; forfeit?: 0 | 1; reason?: 'resign'; votes?: string[]; bank?: number[]; since?: number; turnOf?: number; log?: string[]; drawBy?: string; agreed?: boolean; nd?: nardy.Nardy; w?: string; b?: string; touched: number };
-export const newRoom = (code: string): Room => ({ game: new Chess(), ck: code[0] === 'S' ? start() : undefined, dk: code[0] === 'D' ? deal(code[1] === 'T') : undefined, ids: [], nd: code[0] === 'N' ? nardy.start() : undefined, touched: Date.now() });
+export const newRoom = (code: string): Room => ({ game: new Chess(), ck: code[0] === 'S' ? start() : code[0] === 'U' ? startCorners() : undefined, dk: code[0] === 'D' ? deal(code[1] === 'T') : undefined, ids: [], nd: code[0] === 'N' ? nardy.start() : undefined, touched: Date.now() });
 export function seat(r: Room, id: string): 'w' | 'b' | 's' {
   if (r.w === id) return 'w';
   if (r.b === id) return 'b';

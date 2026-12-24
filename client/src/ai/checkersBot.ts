@@ -1,3 +1,4 @@
+import { cornersMove } from './cornersBot';
 import { State, Move, legal, apply } from './checkersRules';
 
 function score(s: State) {
@@ -22,6 +23,7 @@ function search(s: State, d: number, a: number, b: number): number {
   return a;
 }
 export function checkersMove(s: State, level: number): Move {
+  if (s.u) return cornersMove(s, level);
   const moves = legal(s).sort(() => Math.random() - 0.5);
   if (level === 1) return moves[0];
   let best = moves[0], top = -Infinity;
