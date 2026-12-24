@@ -3,7 +3,7 @@ import { Durak, deal, act, Action } from './durak';
 import { Poker, newHand, act as pokerAct } from './poker';
 import * as nardy from './nardy';
 import { State, start, legal, apply, result } from './checkers';
-export type Room = { game: Chess; ck?: State; dk?: Durak; pk?: Poker; ids: string[]; tg?: Record<string, { id: number; first_name: string }>; rated?: boolean; deadline?: number; sig?: string; forfeit?: 0 | 1; reason?: 'resign'; votes?: string[]; nd?: nardy.Nardy; w?: string; b?: string; touched: number };
+export type Room = { game: Chess; ck?: State; dk?: Durak; pk?: Poker; ids: string[]; tg?: Record<string, { id: number; first_name: string }>; rated?: boolean; deadline?: number; sig?: string; forfeit?: 0 | 1; reason?: 'resign'; votes?: string[]; bank?: number[]; since?: number; turnOf?: number; log?: string[]; drawBy?: string; agreed?: boolean; nd?: nardy.Nardy; w?: string; b?: string; touched: number };
 export const newRoom = (code: string): Room => ({ game: new Chess(), ck: code[0] === 'S' ? start() : undefined, dk: code[0] === 'D' ? deal(code[1] === 'T') : undefined, ids: [], nd: code[0] === 'N' ? nardy.start() : undefined, touched: Date.now() });
 export function seat(r: Room, id: string): 'w' | 'b' | 's' {
   if (r.w === id) return 'w';
@@ -20,7 +20,10 @@ export function move(r: Room, id: string, from: string, to: string): boolean {
 export function moveCheckers(r: Room, id: string, path: unknown): void {
   if (!r.ck || r[r.ck.turn] !== id || !r.w || !r.b || result(r.ck) || !Array.isArray(path)) return;
   const m = legal(r.ck).find((x) => x.path.join() === path.join());
-  if (m) r.ck = apply(r.ck, m);
+  if (!m) return;
+  r.ck = apply(r.ck, m);
+  const cell = (q: number) => 'abcdefgh'[q & 7] + (8 - (q >> 3));
+  (r.log ??= []).push(m.path.map(cell).join(m.taken.length ? ':' : '-'));
 }
 export function moveDurak(r: Room, id: string, x: Action | undefined): void {
   const seat = r.w === id ? 0 : r.b === id ? 1 : -1;

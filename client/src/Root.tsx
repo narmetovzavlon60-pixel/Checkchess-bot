@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import WebApp from '@twa-dev/sdk';
-import App, { uid } from './App';
-import Checkers from './Checkers';
-import Durak from './Durak';
-import Poker from './Poker';
-import Nardy from './Nardy';
+import { uid } from './uid';
 import Clock from './Clock';
 import { lang, toggleLang } from './i18n';
 import Legal from './Legal';
-import Shop from './Shop';
 import { useShop, claimDaily, today } from './data/themesShop';
 import { sound } from './utils/sound';
+const App = lazy(() => import('./App'));
+const Checkers = lazy(() => import('./Checkers'));
+const Durak = lazy(() => import('./Durak'));
+const Poker = lazy(() => import('./Poker'));
+const Nardy = lazy(() => import('./Nardy'));
+const Shop = lazy(() => import('./Shop'));
+const Awards = lazy(() => import('./Awards'));
+const Tournament = lazy(() => import('./Tournament'));
 
 const invited = (sessionStorage.getItem('room') || WebApp.initDataUnsafe.start_param)?.replace('room_', '');
 const user = WebApp.initDataUnsafe.user;
@@ -21,7 +24,7 @@ const GAMES = [
   { id: 'poker', icon: '♦', name: 'Покер', hint: 'Техасский Холдем', rules: 'Соберите лучшую комбинацию из 5 карт или заставьте всех сбросить.' },
   { id: 'nardy', icon: '⚅', name: 'Нарды', hint: 'Длинные, с костями', rules: 'Заведите шашки в дом и выведите все 15 раньше соперника.' },
 ];
-const prefix: Record<string, string> = { C: 'chess', S: 'checkers', D: 'durak', P: 'poker', N: 'nardy' };
+const prefix: Record<string, string> = { C: 'chess', S: 'checkers', D: 'durak', P: 'poker', N: 'nardy', T: 'tour' };
 
 export default function Root() {
   const [page, setPage] = useState(prefix[invited?.[0] ?? ''] ?? 'lobby');
@@ -77,6 +80,7 @@ export default function Root() {
         <button onClick={() => go('lobby')}>⌂ Игры</button>
         <button aria-pressed={shop} onClick={() => { sound('click'); setShop(!shop); }}>🛍 Магазин · 🪙 {save.coins}</button>
       </div>
+      <Suspense fallback={<div className="loader wait" />}>
       {shop && <Shop />}
       <Clock key={page} />
       <div hidden={shop} className={`page in-${page}`} key={page}>
@@ -84,6 +88,8 @@ export default function Root() {
         {page === 'checkers' && <Checkers uid={uid} invited={invited?.[0] === 'S' ? invited : undefined} />}
         {page === 'durak' && <Durak uid={uid} invited={invited?.[0] === 'D' ? invited : undefined} />}
         {page === 'poker' && <Poker uid={uid} invited={invited?.[0] === 'P' ? invited : undefined} />}
+        {page === 'awards' && <Awards />}
+        {page === 'tour' && <Tournament invited={invited?.[0] === 'T' ? invited : undefined} />}
         {page === 'nardy' && <Nardy uid={uid} invited={invited?.[0] === 'N' ? invited : undefined} />}
         {page === 'lobby' && (
           <main>
@@ -94,6 +100,8 @@ export default function Root() {
               <span>🪙 <b>{save.coins}</b></span>{save.daily === today() ? 'Бонус получен' : 'Забрать +100'}
             </button>
             {last && <button className="bonus" onClick={resume}>↩ Вернуться в партию<span>{last}</span></button>}
+            <button className="bonus" onClick={() => go('tour')}>🏆 Турниры<span>до 8 игроков</span></button>
+            <button className="bonus" onClick={() => go('awards')}>🏅 Задания и достижения<span>{save.got.length} / 10</span></button>
             <h2>Выберите игру</h2>
             <div className="list">
               {GAMES.map((g) => (
@@ -114,6 +122,7 @@ export default function Root() {
           </main>
         )}
       </div>
+      </Suspense>
       {result !== null && (
         <div className={`result ${result ? 'won' : ''}`} onClick={() => setResult(null)}>
           {result && Array.from({ length: 24 }, (_, i) => <span key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 8) * 0.1}s`, background: `hsl(${i * 47} 90% 62%)` }} />)}

@@ -26,9 +26,9 @@ export const ITEMS: Item[] = [
   item('app-sunset', 'Тема приложения', 'Закат', 100, { '--bg': '#2b1630', '--fg': '#fff1e6', '--accent': '#ff8a5c' }),
 ];
 
-type Save = { coins: number; owned: string[]; active: Record<string, string>; daily: string; wins: number; losses: number; updated: number };
+type Save = { coins: number; owned: string[]; active: Record<string, string>; daily: string; wins: number; losses: number; updated: number; games: number; streak: number; got: string[]; day: { date: string; games: number; wins: number; got: string[] } };
 function load(): Save {
-  const fresh: Save = { coins: 100, owned: [], active: {}, daily: '', wins: 0, losses: 0, updated: 0 };
+  const fresh: Save = { coins: 100, owned: [], active: {}, daily: '', wins: 0, losses: 0, updated: 0, games: 0, streak: 0, got: [], day: { date: '', games: 0, wins: 0, got: [] } };
   try { return { ...fresh, ...JSON.parse(localStorage.getItem('shop') ?? '{}') }; } catch { return fresh; }
 }
 let save = load();
@@ -78,16 +78,22 @@ export function choose(i: Item) {
   return true;
 }
 export const today = () => new Date().toDateString();
-export const claimDaily = () => { if (save.daily !== today()) update({ daily: today(), coins: save.coins + 100 }); };
+export const claimDaily = () => { if (save.daily !== today()) update({ daily: today(), coins: save.coins + 100, streak: save.daily === new Date(Date.now() - 864e5).toDateString() ? save.streak + 1 : 1 }); };
 
 // 10 монет за участие, ещё 50 за победу
 export function useReward(over: boolean, won: boolean, lost = false) {
   const paid = useRef(over);
   useEffect(() => {
     if (over && !paid.current) {
-      update({ coins: save.coins + (won ? 60 : 10), wins: save.wins + (won ? 1 : 0), losses: save.losses + (lost ? 1 : 0) });
+      update({ coins: save.coins + (won ? 60 : 10), day: { ...todayStats(), games: todayStats().games + 1, wins: todayStats().wins + (won ? 1 : 0) }, games: save.games + 1, wins: save.wins + (won ? 1 : 0), losses: save.losses + (lost ? 1 : 0) });
       window.dispatchEvent(new CustomEvent('result', { detail: won }));
     }
     paid.current = over;
   }, [over]);
+}
+export const claimAward = (id: string, coins: number) => { if (!save.got.includes(id)) update({ got: [...save.got, id], coins: save.coins + coins }); };
+export const todayStats = () => (save.day.date === today() ? save.day : { date: today(), games: 0, wins: 0, got: [] as string[] });
+export function claimTask(id: string, coins: number) {
+  const day = todayStats();
+  if (!day.got.includes(id)) update({ day: { ...day, got: [...day.got, id] }, coins: save.coins + coins });
 }

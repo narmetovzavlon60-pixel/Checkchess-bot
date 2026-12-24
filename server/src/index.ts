@@ -3,8 +3,9 @@ import cors from 'cors';
 import { profileRoutes, user } from './profile';
 import { ratingRoutes, settle } from './rating';
 import { arm, expire } from './clock';
-import { resign, rematch } from './match';
+import { resign, rematch, draw } from './match';
 import { outcome } from './rating';
+import { tournamentRoutes, match } from './tournament';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { Bot, InlineKeyboard } from 'grammy';
@@ -18,6 +19,7 @@ app.use(cors({ origin }));
 app.get('/health', (_q, res) => { res.send('ok'); });
 profileRoutes(app);
 ratingRoutes(app);
+tournamentRoutes(app);
 const http = createServer(app);
 const io = new Server(http, { cors: { origin } });
 const rooms = new Map<string, Room>();
@@ -29,7 +31,11 @@ async function send(code: string, r: Room) {
     const seat = s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1;
     s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length,
       clock: { left: r.deadline ? r.deadline - Date.now() : null, lost: r.forfeit === undefined || seat < 0 ? null : seat !== r.forfeit,
-        over: outcome(code, r) !== null, reason: r.reason, code, player: seat >= 0 || code[0] === 'P',
+        over: outcome(code, r) !== null, reason: r.reason, code, player: seat >= 0 || code[0] === 'P', tour: !!match(code),
+        agreed: !!r.agreed, drawMine: r.drawBy === s.data.id, drawTheirs: !!r.drawBy && r.drawBy !== s.data.id,
+        log: code[0] === 'C' ? r.game.history() : r.log ?? [],
+        running: r.deadline && r.bank ? r.turnOf === seat : null,
+        bank: r.bank && seat >= 0 ? [seat, 1 - seat].map((i) => i === r.turnOf && r.deadline ? Math.max(0, r.deadline - Date.now()) : r.bank![i]) : null,
         voted: !!r.votes?.includes(s.data.id), offered: !!r.votes?.some((v) => v !== s.data.id) }, nd: r.nd,
       pk: r.pk && pokerView(r.pk, /^[0-3]$/.test(s.data.role) ? Number(s.data.role) : -1) });
   }
@@ -46,11 +52,23 @@ io.on('connection', (s) => {
     rooms.set(code, r);
     r.touched = Date.now();
     s.join(code);
-    s.data.role = code[0] === 'P' ? seatPoker(r, id) : seat(r, id);
+    const pair = match(code), tg = user(p.initData);
+    // в турнирную партию за стол садятся только назначенные участники
+    s.data.role = code[0] === 'P' ? seatPoker(r, id) : pair && !(tg && pair.ids.includes(tg.id)) ? 's' : seat(r, id);
     s.emit('role', s.data.role);
     const who = user(p.initData);
     if (who && (s.data.role === 'w' || s.data.role === 'b')) (r.tg ??= {})[id] = who;
     void send(code, r);
+  });
+  s.on('emote', (e: unknown) => {
+    // только из списка, только игроки, не чаще раза в 2 секунды
+    if (!code || s.data.role === 's' || Date.now() - (s.data.emoted ?? 0) < 2000 || !['👍', '😄', '😮', '😢', '🔥', '🤝'].includes(e as string)) return;
+    s.data.emoted = Date.now();
+    s.to(code).emit('emote', e);
+  });
+  s.on('draw', () => {
+    const r = rooms.get(code);
+    if (r && draw(code, r, id)) { void settle(code, r); void send(code, r); }
   });
   s.on('resign', () => {
     const r = rooms.get(code);

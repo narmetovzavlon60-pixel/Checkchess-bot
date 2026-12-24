@@ -1,3 +1,4 @@
+import { uid } from './uid';
 import { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
@@ -10,8 +11,6 @@ import { sound, muted, toggleMute } from './utils/sound';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
 const random = () => Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
-export const uid = localStorage.getItem('uid') ?? random() + random() + random();
-localStorage.setItem('uid', uid);
 const param = (sessionStorage.getItem('room') || WebApp.initDataUnsafe.start_param)?.replace('room_', '');
 const invited = param?.startsWith('C') ? param : undefined;
 

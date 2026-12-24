@@ -1,5 +1,6 @@
 import express, { Express } from 'express';
 import { db, user, hasDb } from './profile';
+import { record } from './tournament';
 import type { Room } from './games/chess';
 import { result } from './games/checkers';
 
@@ -11,6 +12,7 @@ const load = async (id: number): Promise<Stat | undefined> => hasDb ? (await db(
 // кто выиграл: место 0 (w), 1 (b), ничья или партия ещё идёт
 export function outcome(code: string, r: Room): 0 | 1 | 'draw' | null {
   if (r.forfeit !== undefined) return r.forfeit;
+  if (r.agreed) return 'draw';
   if (code[0] === 'D') return (r.dk?.winner ?? null) as 0 | 1 | 'draw' | null;
   if (code[0] === 'N') return (r.nd?.winner ?? null) as 0 | 1 | null;
   if (code[0] === 'S') { const x = r.ck && result(r.ck); return x ? (x === 'draw' ? 'draw' : x === 'w' ? 0 : 1) : null; }
@@ -22,6 +24,7 @@ export async function settle(code: string, r: Room) {
   const players = [r.w, r.b].map((uid) => (uid ? r.tg?.[uid] : undefined));
   if (end === null || r.rated || !players[0] || !players[1] || players[0].id === players[1].id) return;
   r.rated = true;
+  await record(code, end === 'draw' ? null : players[end]!.id);
   try {
     for (const [seat, p] of players.entries()) {
       const fresh = { id: p!.id, name: '', rating: 1000, wins: 0, losses: 0, draws: 0 };

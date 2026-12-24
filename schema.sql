@@ -30,3 +30,10 @@ create table if not exists game_ratings (
 );
 alter table game_ratings enable row level security;
 grant select, insert, update on table public.game_ratings to service_role;
+
+create table if not exists tournaments (
+  id text primary key,
+  data jsonb not null
+);
+alter table tournaments enable row level security;
+grant select, insert, update on table public.tournaments to service_role;

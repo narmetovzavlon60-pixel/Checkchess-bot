@@ -3,12 +3,14 @@ import { result } from './games/checkers';
 import { actor } from './games/durak';
 import { act as pokerAct } from './games/poker';
 
+// 5 минут на партию плюс 3 секунды за ход в шахматах и шашках
+const BANK = Number(process.env.CLOCK_MS) || 300000, INC = 3000;
 const TURN = Number(process.env.TURN_MS) || 60000;
 
 // чей ход: 0 (w), 1 (b) или null, если партия не идёт
 function mover(code: string, r: Room): number | null {
   if (code[0] === 'P') return r.pk && !r.pk.done ? r.pk.turn : null;
-  if (!r.w || !r.b || r.forfeit !== undefined) return null;
+  if (!r.w || !r.b || r.forfeit !== undefined || r.agreed) return null;
   if (code[0] === 'D') return r.dk && r.dk.winner === null ? actor(r.dk) : null;
   if (code[0] === 'N') return r.nd && r.nd.winner === null ? r.nd.turn : null;
   if (code[0] === 'S') return r.ck && !result(r.ck) ? (r.ck.turn === 'w' ? 0 : 1) : null;
@@ -16,9 +18,19 @@ function mover(code: string, r: Room): number | null {
 }
 // новый отсчёт только после изменения позиции; повторный вход время не добавляет
 export function arm(code: string, r: Room) {
-  if (mover(code, r) === null) { r.deadline = undefined; return; }
+  const seat = mover(code, r);
+  if (seat === null) { r.deadline = undefined; return; }
   const sig = JSON.stringify([r.game.fen(), r.ck, r.dk, r.nd, r.pk]);
   if (sig === r.sig) return;
+  r.drawBy = undefined;
+  if (code[0] === 'C' || code[0] === 'S') {
+    const now = Date.now();
+    r.bank ??= [BANK, BANK];
+    if (r.since !== undefined) r.bank[r.turnOf!] = Math.max(0, r.bank[r.turnOf!] - (now - r.since)) + INC;
+    r.since = now; r.turnOf = seat; r.sig = sig;
+    r.deadline = now + r.bank[seat];
+    return;
+  }
   r.deadline = Date.now() + (r.sig ? TURN : TURN * 2);
   r.sig = sig;
 }
