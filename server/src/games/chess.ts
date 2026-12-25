@@ -1,11 +1,12 @@
 import { Chess } from 'chess.js';
 import { Durak, deal, act, Action } from './durak';
 import { startCorners } from './corners';
+import * as sea from './sea';
 import { Poker, newHand, act as pokerAct } from './poker';
 import * as nardy from './nardy';
 import { State, start, legal, apply, result } from './checkers';
-export type Room = { game: Chess; ck?: State; dk?: Durak; pk?: Poker; ids: string[]; tg?: Record<string, { id: number; first_name: string }>; rated?: boolean; deadline?: number; sig?: string; forfeit?: 0 | 1; reason?: 'resign'; votes?: string[]; bank?: number[]; since?: number; turnOf?: number; log?: string[]; drawBy?: string; agreed?: boolean; nd?: nardy.Nardy; w?: string; b?: string; touched: number };
-export const newRoom = (code: string): Room => ({ game: new Chess(), ck: code[0] === 'S' ? start() : code[0] === 'U' ? startCorners() : undefined, dk: code[0] === 'D' ? deal(code[1] === 'T') : undefined, ids: [], nd: code[0] === 'N' ? nardy.start() : undefined, touched: Date.now() });
+export type Room = { game: Chess; ck?: State; dk?: Durak; pk?: Poker; ids: string[]; tg?: Record<string, { id: number; first_name: string }>; rated?: boolean; deadline?: number; sig?: string; forfeit?: 0 | 1; reason?: 'resign'; votes?: string[]; bank?: number[]; since?: number; turnOf?: number; log?: string[]; drawBy?: string; agreed?: boolean; nd?: nardy.Nardy; sm?: sea.Sea; w?: string; b?: string; touched: number };
+export const newRoom = (code: string): Room => ({ game: new Chess(), ck: code[0] === 'S' ? start() : code[0] === 'U' ? startCorners() : undefined, dk: code[0] === 'D' ? deal(code[1] === 'T') : undefined, ids: [], sm: code[0] === 'M' ? sea.start() : undefined, nd: code[0] === 'N' ? nardy.start() : undefined, touched: Date.now() });
 export function seat(r: Room, id: string): 'w' | 'b' | 's' {
   if (r.w === id) return 'w';
   if (r.b === id) return 'b';
@@ -45,4 +46,8 @@ export function movePoker(r: Room, id: string, x: any): void {
 export function moveNardy(r: Room, id: string, x: any): void {
   const seat = r.w === id ? 0 : r.b === id ? 1 : -1;
   if (r.nd && seat >= 0 && r.w && r.b && x) r.nd = nardy.act(r.nd, seat, x) ?? r.nd;
+}
+export function moveSea(r: Room, id: string, x: any): void {
+  const seat = r.w === id ? 0 : r.b === id ? 1 : -1;
+  if (r.sm && seat >= 0 && r.w && r.b && x) r.sm = sea.act(r.sm, seat, x) ?? r.sm;
 }

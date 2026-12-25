@@ -5,7 +5,7 @@ import { useShop } from './data/themesShop';
 
 type Stat = { rating: number; wins: number; losses: number; draws: number; game?: string };
 type Me = Stat & { place: number; games?: Stat[] };
-const NAMES: Record<string, string> = { C: 'Шахматы', S: 'Шашки', D: 'Дурак', N: 'Нарды', U: 'Уголки' };
+const NAMES: Record<string, string> = { C: 'Шахматы', S: 'Шашки', D: 'Дурак', N: 'Нарды', U: 'Уголки', M: 'Морской бой' };
 
 export default function Profile() {
   const save = useShop();

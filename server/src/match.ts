@@ -4,6 +4,7 @@ import { start as checkers } from './games/checkers';
 import { deal } from './games/durak';
 import { start as nardy } from './games/nardy';
 import { startCorners } from './games/corners';
+import { start as sea } from './games/sea';
 import { outcome } from './rating';
 import { match } from './tournament';
 
@@ -26,6 +27,7 @@ export function rematch(code: string, r: Room, id: string): boolean {
   if (r.ck) r.ck = r.ck.u ? startCorners() : checkers();
   if (r.dk) r.dk = deal(code[1] === 'T');
   if (r.nd) r.nd = nardy();
+  if (r.sm) r.sm = sea();
   r.votes = [];
   r.forfeit = r.reason = r.deadline = r.sig = undefined;
   r.bank = r.since = r.turnOf = r.log = r.drawBy = r.agreed = undefined;

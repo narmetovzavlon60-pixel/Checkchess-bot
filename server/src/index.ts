@@ -6,10 +6,11 @@ import { arm, expire } from './clock';
 import { resign, rematch, draw } from './match';
 import { outcome } from './rating';
 import { tournamentRoutes, match } from './tournament';
+import { view as seaView } from './games/sea';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { Bot, InlineKeyboard } from 'grammy';
-import { Room, newRoom, seat, move, moveCheckers, moveDurak, seatPoker, movePoker, moveNardy } from './games/chess';
+import { Room, newRoom, seat, move, moveCheckers, moveDurak, seatPoker, movePoker, moveNardy, moveSea } from './games/chess';
 import { view as pokerView } from './games/poker';
 import { view as durakView } from './games/durak';
 
@@ -36,7 +37,7 @@ async function send(code: string, r: Room) {
         log: code[0] === 'C' ? r.game.history() : r.log ?? [],
         running: r.deadline && r.bank ? r.turnOf === seat : null,
         bank: r.bank && seat >= 0 ? [seat, 1 - seat].map((i) => i === r.turnOf && r.deadline ? Math.max(0, r.deadline - Date.now()) : r.bank![i]) : null,
-        voted: !!r.votes?.includes(s.data.id), offered: !!r.votes?.some((v) => v !== s.data.id) }, nd: r.nd,
+        voted: !!r.votes?.includes(s.data.id), offered: !!r.votes?.some((v) => v !== s.data.id) }, nd: r.nd, sm: r.sm && seaView(r.sm, s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1),
       pk: r.pk && pokerView(r.pk, /^[0-3]$/.test(s.data.role) ? Number(s.data.role) : -1) });
   }
 }
@@ -90,6 +91,7 @@ io.on('connection', (s) => {
     if (!r || !m || r.forfeit !== undefined) return;
     r.touched = Date.now();
     if (code[0] === 'P') movePoker(r, id, m.action);
+    else if (r.sm) moveSea(r, id, m.action);
     else if (r.nd) moveNardy(r, id, m.action);
     else if (r.dk) moveDurak(r, id, m.action);
     else if (r.ck) moveCheckers(r, id, m.path);

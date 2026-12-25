@@ -12,6 +12,7 @@ function mover(code: string, r: Room): number | null {
   if (code[0] === 'P') return r.pk && !r.pk.done ? r.pk.turn : null;
   if (!r.w || !r.b || r.forfeit !== undefined || r.agreed) return null;
   if (code[0] === 'D') return r.dk && r.dk.winner === null ? actor(r.dk) : null;
+  if (code[0] === 'M') return r.sm && r.sm.winner === null && r.sm.ready[0] && r.sm.ready[1] ? r.sm.turn : null;
   if (code[0] === 'N') return r.nd && r.nd.winner === null ? r.nd.turn : null;
   if (code[0] === 'S' || code[0] === 'U') return r.ck && !result(r.ck) ? (r.ck.turn === 'w' ? 0 : 1) : null;
   return r.game.isGameOver() ? null : r.game.turn() === 'w' ? 0 : 1;
@@ -20,7 +21,7 @@ function mover(code: string, r: Room): number | null {
 export function arm(code: string, r: Room) {
   const seat = mover(code, r);
   if (seat === null) { r.deadline = undefined; return; }
-  const sig = JSON.stringify([r.game.fen(), r.ck, r.dk, r.nd, r.pk]);
+  const sig = JSON.stringify([r.game.fen(), r.ck, r.dk, r.nd, r.pk, r.sm]);
   if (sig === r.sig) return;
   r.drawBy = undefined;
   if (['C', 'S', 'U'].includes(code[0])) {

@@ -11,7 +11,9 @@ function score(s: State) {
   });
   return v;
 }
+let end = 0;
 function search(s: State, d: number, a: number, b: number): number {
+  if (Date.now() > end) throw new Error('time');
   const moves = legal(s);
   if (!moves.length) return -100000 - d;
   if (d <= 0 && !moves[0].taken.length) return score(s);
@@ -26,10 +28,17 @@ export function checkersMove(s: State, level: number): Move {
   if (s.u) return cornersMove(s, level);
   const moves = legal(s).sort(() => Math.random() - 0.5);
   if (level === 1) return moves[0];
-  let best = moves[0], top = -Infinity;
-  for (const m of moves) {
-    const v = -search(apply(s, m), level === 2 ? 2 : 5, -Infinity, -top);
-    if (v > top) { top = v; best = m; }
+  let best = moves[0];
+  end = Date.now() + 1000;
+  for (let depth = 1; depth <= (level === 2 ? 2 : 5); depth++) {
+    let top = -Infinity, pick = best;
+    try {
+      for (const m of [best, ...moves.filter((x) => x !== best)]) {
+        const v = -search(apply(s, m), depth, -Infinity, -top);
+        if (v > top) { top = v; pick = m; }
+      }
+    } catch { break; }
+    best = pick;
   }
   return best;
 }

@@ -3,7 +3,7 @@ import WebApp from '@twa-dev/sdk';
 import { sound } from './utils/sound';
 
 type View = { id: string; game: string; started: boolean; owner: boolean; joined: boolean; left: number; table: { name: string; points: number }[]; games: { rival: string; code: string; result: string | null }[] };
-const NAMES: Record<string, string> = { C: 'Шахматы', S: 'Шашки', D: 'Дурак', N: 'Нарды', U: 'Уголки' };
+const NAMES: Record<string, string> = { C: 'Шахматы', S: 'Шашки', D: 'Дурак', N: 'Нарды', U: 'Уголки', M: 'Морской бой' };
 
 export default function Tournament({ invited }: { invited?: string }) {
   const [id, setId] = useState(invited ?? localStorage.getItem('tour') ?? '');

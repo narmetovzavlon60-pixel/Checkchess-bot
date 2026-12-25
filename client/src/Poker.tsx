@@ -36,7 +36,7 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
     const t = setTimeout(() => {
       const next = act(state, state.turn, pokerMove(state, state.turn)) ?? act(state, state.turn, { type: 'call' });
       if (next) { sound(next.done ? 'end' : 'card'); setState(next); }
-    }, 900);
+    }, 450);
     return () => clearTimeout(t);
   }, [state, mode]);
 

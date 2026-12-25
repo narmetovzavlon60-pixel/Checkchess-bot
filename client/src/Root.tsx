@@ -14,6 +14,7 @@ const Poker = lazy(() => import('./Poker'));
 const Nardy = lazy(() => import('./Nardy'));
 const Shop = lazy(() => import('./Shop'));
 const Profile = lazy(() => import('./Profile'));
+const Sea = lazy(() => import('./Sea'));
 const Awards = lazy(() => import('./Awards'));
 const Tournament = lazy(() => import('./Tournament'));
 
@@ -23,11 +24,12 @@ const GAMES = [
   { id: 'chess', icon: '♞', name: 'Шахматы', hint: 'Три уровня бота', rules: 'Поставьте мат королю соперника.' },
   { id: 'checkers', icon: '⛂', name: 'Шашки', hint: 'Русские, с дамками', rules: 'Бить обязательно. Побеждает тот, кто оставил соперника без ходов.' },
   { id: 'corners', icon: '◩', name: 'Уголки', hint: 'Кто первым займёт угол', rules: 'Переведите все свои шашки в угол соперника раньше него.' },
+  { id: 'sea', icon: '⚓', name: 'Морской бой', hint: 'Потопите флот', rules: 'Найдите и потопите все корабли соперника раньше него.' },
   { id: 'durak', icon: '♠', name: 'Дурак', hint: 'Подкидной и переводной', rules: 'Избавьтесь от всех карт раньше соперника. Козырь бьёт любую некозырную.' },
   { id: 'poker', icon: '♦', name: 'Покер', hint: 'Техасский Холдем', rules: 'Соберите лучшую комбинацию из 5 карт или заставьте всех сбросить.' },
   { id: 'nardy', icon: '⚅', name: 'Нарды', hint: 'Длинные, с костями', rules: 'Заведите шашки в дом и выведите все 15 раньше соперника.' },
 ];
-const prefix: Record<string, string> = { C: 'chess', S: 'checkers', D: 'durak', P: 'poker', N: 'nardy', U: 'corners', T: 'tour' };
+const prefix: Record<string, string> = { C: 'chess', S: 'checkers', D: 'durak', P: 'poker', N: 'nardy', U: 'corners', M: 'sea', T: 'tour' };
 
 export default function Root() {
   const [page, setPage] = useState(prefix[invited?.[0] ?? ''] ?? 'lobby');
@@ -90,6 +92,7 @@ export default function Root() {
         {page === 'chess' && <App />}
         {page === 'checkers' && <Checkers uid={uid} invited={invited?.[0] === 'S' ? invited : undefined} />}
         {page === 'corners' && <Checkers key="u" corners uid={uid} invited={invited?.[0] === 'U' ? invited : undefined} />}
+        {page === 'sea' && <Sea uid={uid} invited={invited?.[0] === 'M' ? invited : undefined} />}
         {page === 'durak' && <Durak uid={uid} invited={invited?.[0] === 'D' ? invited : undefined} />}
         {page === 'poker' && <Poker uid={uid} invited={invited?.[0] === 'P' ? invited : undefined} />}
         {page === 'profile' && <Profile />}
@@ -120,7 +123,7 @@ export default function Root() {
             {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
               <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
             <h2>Рейтинг онлайн-игроков</h2>
-            <div className="chips">{[['', 'Все'], ['C', 'Шахматы'], ['S', 'Шашки'], ['D', 'Дурак'], ['N', 'Нарды'], ['U', 'Уголки']].map(([id, name]) =>
+            <div className="chips">{[['', 'Все'], ['C', 'Шахматы'], ['S', 'Шашки'], ['D', 'Дурак'], ['N', 'Нарды'], ['U', 'Уголки'], ['M', 'Морской бой']].map(([id, name]) =>
               <button key={id} aria-pressed={board === id} onClick={() => { sound('click'); setTop([]); setBoard(id); }}>{name}</button>)}</div>
             {top.length > 0 ? <ol className="panel top">{top.map((p, i) => <li key={i}>{p.name}<b>{p.rating}</b></li>)}</ol>
               : <p className="panel">Пока никого. Сыграйте онлайн первым.</p>}
