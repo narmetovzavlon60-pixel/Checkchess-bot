@@ -87,7 +87,7 @@ export default function Root() {
       </div>
       <Suspense fallback={<div className="loader wait" />}>
       {shop && <Shop />}
-      <Clock key={page} />
+      <Clock key={`clock-${page}`} />
       <div hidden={shop} className={`page in-${page}`} key={page}>
         {page === 'chess' && <App />}
         {page === 'checkers' && <Checkers uid={uid} invited={invited?.[0] === 'S' ? invited : undefined} />}
@@ -120,7 +120,7 @@ export default function Root() {
             </div>
             <button className="legal-link" onClick={() => setLegal(true)}>{lang === 'ru' ? 'Условия и конфиденциальность' : 'Shartlar va maxfiylik'}</button>
             {legal && <div className="legal-layer"><Legal onClose={() => setLegal(false)} /></div>}
-            <p className="version">v 24.12-2</p>
+            <p className="version">v 24.12-3</p>
             {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
               <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
             <h2>Рейтинг онлайн-игроков</h2>
