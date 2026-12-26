@@ -11,10 +11,8 @@ import { sound, muted, toggleMute } from './utils/sound';
 
 type Mode = 'menu' | 'bot' | 'local' | 'online';
 const random = () => Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
-const param = (sessionStorage.getItem('room') || WebApp.initDataUnsafe.start_param)?.replace('room_', '');
-const invited = param?.startsWith('C') ? param : undefined;
 
-export default function App() {
+export default function App({ invited }: { invited?: string }) {
   const [mode, setMode] = useState<Mode>(invited ? 'online' : 'menu');
   const [code, setCode] = useState(invited ?? '');
   const [fen, setFen] = useState(new Chess().fen());

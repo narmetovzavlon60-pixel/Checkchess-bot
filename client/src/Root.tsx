@@ -15,6 +15,7 @@ const Nardy = lazy(() => import('./Nardy'));
 const Shop = lazy(() => import('./Shop'));
 const Profile = lazy(() => import('./Profile'));
 const Sea = lazy(() => import('./Sea'));
+const Find = lazy(() => import('./Find'));
 const Awards = lazy(() => import('./Awards'));
 const Tournament = lazy(() => import('./Tournament'));
 
@@ -34,6 +35,7 @@ const prefix: Record<string, string> = { C: 'chess', S: 'checkers', D: 'durak', 
 export default function Root() {
   const [page, setPage] = useState(prefix[invited?.[0] ?? ''] ?? 'lobby');
   const [splash, setSplash] = useState(true);
+  const [room, setRoom] = useState(invited);
   const [board, setBoard] = useState('');
   const [help, setHelp] = useState(false);
   const [result, setResult] = useState<boolean | null>(null);
@@ -65,7 +67,7 @@ export default function Root() {
       .then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => {});
   }, [page, board]);
 
-  const go = (id: string) => { sound('click'); setPage(id); setShop(false); };
+  const go = (id: string) => { setRoom(undefined); sound('click'); setPage(id); setShop(false); };
   const avatar = user?.photo_url
     ? <img className="avatar" src={user.photo_url} alt="" />
     : <span className="avatar">{user?.first_name[0] ?? '♛'}</span>;
@@ -87,18 +89,18 @@ export default function Root() {
       </div>
       <Suspense fallback={<div className="loader wait" />}>
       {shop && <Shop />}
-      <Clock key={`clock-${page}`} />
       <div hidden={shop} className={`page in-${page}`} key={page}>
-        {page === 'chess' && <App />}
-        {page === 'checkers' && <Checkers uid={uid} invited={invited?.[0] === 'S' ? invited : undefined} />}
-        {page === 'corners' && <Checkers key="u" corners uid={uid} invited={invited?.[0] === 'U' ? invited : undefined} />}
-        {page === 'sea' && <Sea uid={uid} invited={invited?.[0] === 'M' ? invited : undefined} />}
-        {page === 'durak' && <Durak uid={uid} invited={invited?.[0] === 'D' ? invited : undefined} />}
-        {page === 'poker' && <Poker uid={uid} invited={invited?.[0] === 'P' ? invited : undefined} />}
+        {page === 'chess' && <App invited={room?.[0] === 'C' ? room : undefined} />}
+        {page === 'checkers' && <Checkers uid={uid} invited={room?.[0] === 'S' ? room : undefined} />}
+        {page === 'corners' && <Checkers key="u" corners uid={uid} invited={room?.[0] === 'U' ? room : undefined} />}
+        {page === 'sea' && <Sea uid={uid} invited={room?.[0] === 'M' ? room : undefined} />}
+        {page === 'durak' && <Durak uid={uid} invited={room?.[0] === 'D' ? room : undefined} />}
+        {page === 'poker' && <Poker uid={uid} invited={room?.[0] === 'P' ? room : undefined} />}
         {page === 'profile' && <Profile />}
+        {page === 'find' && <Find onFound={(code) => { setRoom(code); setPage(prefix[code[0]]); }} onBot={(g) => go(prefix[g])} />}
         {page === 'awards' && <Awards />}
-        {page === 'tour' && <Tournament invited={invited?.[0] === 'T' ? invited : undefined} />}
-        {page === 'nardy' && <Nardy uid={uid} invited={invited?.[0] === 'N' ? invited : undefined} />}
+        {page === 'tour' && <Tournament invited={room?.[0] === 'T' ? room : undefined} />}
+        {page === 'nardy' && <Nardy uid={uid} invited={room?.[0] === 'N' ? room : undefined} />}
         {page === 'lobby' && (
           <main>
             <header><button className="me" aria-label="Профиль" onClick={() => go('profile')}>{avatar}</button><h1 onClick={() => go('profile')}>{user?.first_name ?? 'Гость'}<small>{league(me?.rating ?? 1000).icon} {league(me?.rating ?? 1000).name} · {me?.rating ?? 1000} · Профиль ›</small></h1>
@@ -108,6 +110,7 @@ export default function Root() {
               <span>🪙 <b>{save.coins}</b></span>{save.daily === today() ? 'Бонус получен' : 'Забрать +100'}
             </button>
             {last && <button className="bonus" onClick={resume}>↩ Вернуться в партию<span>{last}</span></button>}
+            <button className="find" onClick={() => go('find')}>⚡ Найти соперника<small>Онлайн с любым игроком</small></button>
             <button className="bonus" onClick={() => go('tour')}>🏆 Турниры<span>до 8 игроков</span></button>
             <button className="bonus" onClick={() => go('awards')}>🏅 Задания и достижения<span>{save.got.length} / 10</span></button>
             <h2>Выберите игру</h2>
@@ -120,7 +123,7 @@ export default function Root() {
             </div>
             <button className="legal-link" onClick={() => setLegal(true)}>{lang === 'ru' ? 'Условия и конфиденциальность' : 'Shartlar va maxfiylik'}</button>
             {legal && <div className="legal-layer"><Legal onClose={() => setLegal(false)} /></div>}
-            <p className="version">v 24.12-3</p>
+            <p className="version">v 24.12-5</p>
             {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
               <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
             <h2>Рейтинг онлайн-игроков</h2>
@@ -130,6 +133,7 @@ export default function Root() {
               : <p className="panel">Пока никого. Сыграйте онлайн первым.</p>}
           </main>
         )}
+        <Clock key={`clock-${page}`} />
       </div>
       </Suspense>
       {result !== null && (

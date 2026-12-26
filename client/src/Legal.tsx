@@ -33,6 +33,7 @@ const DOCS = {
 
 export default function Legal({ onClose, onAccept }: { onClose?: () => void; onAccept?: () => void }) {
   const [shown, setShown] = useState(lang);
+  const [full, setFull] = useState(!onAccept);
   const doc = DOCS[shown];
   return (
     <main className="notranslate">
@@ -40,7 +41,9 @@ export default function Legal({ onClose, onAccept }: { onClose?: () => void; onA
         <button onClick={() => setShown('ru')}>Русский</button>
         <button onClick={() => setShown('uz')}>Oʻzbekcha</button>
       </div>
-      {doc.parts.map(([title, text]) => <section key={title}><h2>{title}</h2><p>{text}</p></section>)}
+      {!full && <><h1>Checkchess</h1><p className="panel">{shown === 'ru' ? 'Игры для развлечения и обучения, без игры на деньги. Мы храним ваше имя, Telegram ID и результаты, в том числе за пределами Узбекистана.' : 'Koʻngilochar va oʻrgatuvchi oʻyinlar, pulga oʻyin yoʻq. Ismingiz, Telegram ID va natijalaringizni saqlaymiz, shu jumladan Oʻzbekistondan tashqarida.'}</p>
+        <button className="legal-link" onClick={() => setFull(true)}>{shown === 'ru' ? 'Читать полностью' : 'Toʻliq oʻqish'}</button></>}
+      {full && doc.parts.map(([title, text]) => <section key={title}><h2>{title}</h2><p>{text}</p></section>)}
       <div className="actions">
         {onAccept && <button className="gold" onClick={onAccept}>{doc.accept}</button>}
         {onClose && <button onClick={onClose}>✕</button>}

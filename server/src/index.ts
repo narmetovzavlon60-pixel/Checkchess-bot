@@ -3,6 +3,7 @@ import cors from 'cors';
 import { profileRoutes, user } from './profile';
 import { ratingRoutes, settle } from './rating';
 import { arm, expire } from './clock';
+import { matchmaking } from './find';
 import { resign, rematch, draw } from './match';
 import { outcome } from './rating';
 import { tournamentRoutes, match } from './tournament';
@@ -21,6 +22,8 @@ app.get('/health', (_q, res) => { res.send('ok'); });
 profileRoutes(app);
 ratingRoutes(app);
 tournamentRoutes(app);
+// одна ошибка не должна ронять все партии
+process.on('unhandledRejection', (e) => console.error(e));
 const http = createServer(app);
 const io = new Server(http, { cors: { origin } });
 const rooms = new Map<string, Room>();
@@ -43,6 +46,7 @@ async function send(code: string, r: Room) {
 }
 
 io.on('connection', (s) => {
+  matchmaking(io, s);
   let code = '', id = '';
   s.on('join', (p: { code?: unknown; id?: unknown; initData?: unknown }) => {
     if (typeof p?.code !== 'string' || typeof p.id !== 'string' || !/^[A-Z0-9]{6}$/.test(p.code)) return;
