@@ -1,4 +1,4 @@
-type Kind = 'click' | 'move' | 'capture' | 'end' | 'card' | 'chip' | 'win';
+type Kind = 'click' | 'move' | 'capture' | 'end' | 'card' | 'chip' | 'win' | 'open' | 'check' | 'dice' | 'splash' | 'boom';
 export let muted = localStorage.getItem('muted') === '1';
 export const toggleMute = () => { muted = !muted; localStorage.setItem('muted', muted ? '1' : '0'); return muted; };
 const Ctx = window.AudioContext ?? (window as any).webkitAudioContext;
@@ -52,6 +52,11 @@ export function sound(kind: Kind) {
   init();
   if (!ctx) return;
   void ctx.resume();
+  if (kind === 'open') { noise('bandpass', 700, 2600, 0, 0.14, 0.09, 0.06); tone(440, 0.03, 0.16, 0.05); tone(660, 0.09, 0.2, 0.04); return; }
+  if (kind === 'check') { knock(0, 0.5); tone(880, 0.06, 0.25, 0.1); tone(1175, 0.14, 0.3, 0.08); }
+  if (kind === 'dice') [0, 0.06, 0.1, 0.19, 0.3].forEach((d, i) => noise('bandpass', 1800 + (i % 3) * 700, 1200, d, 0.03, 0.4 - i * 0.05));
+  if (kind === 'splash') { noise('lowpass', 2600, 300, 0, 0.45, 0.3, 0.03); tone(130, 0, 0.18, 0.08); }
+  if (kind === 'boom') { noise('lowpass', 900, 60, 0, 0.6, 0.55); tone(70, 0, 0.45, 0.25); }
   if (kind === 'click') { noise('bandpass', 3200, 2400, 0, 0.022, 0.12); tone(520, 0, 0.03, 0.04); }
   if (kind === 'move') knock(0, 0.45);
   if (kind === 'capture') { knock(0, 0.6); knock(0.085, 0.3); }

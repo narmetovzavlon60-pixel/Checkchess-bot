@@ -6,6 +6,7 @@ import { io, Socket } from 'socket.io-client';
 import WebApp from '@twa-dev/sdk';
 import { useReward } from './data/themesShop';
 import { think } from './ai/think';
+import Player from './Players';
 import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
 
@@ -36,7 +37,7 @@ export default function App({ invited }: { invited?: string }) {
     const over = new Chess(next).isGameOver();
     setFen((old) => {
       if (old !== next) {
-        sound(over ? 'end' : count(next) < count(old) ? 'capture' : 'move');
+        sound(over ? 'end' : new Chess(next).inCheck() ? 'check' : count(next) < count(old) ? 'capture' : 'move');
         WebApp.HapticFeedback.impactOccurred('light');
       }
       return next;
@@ -115,10 +116,12 @@ export default function App({ invited }: { invited?: string }) {
       ) : (
         <>
           <p aria-live="polite">{status}</p>
+          <Player mine={false} mode={mode} color={dark ? 'w' : 'b'} active={!game.isGameOver() && turn === (dark ? 'w' : 'b')} />
           <Chessboard position={fen} boardOrientation={dark ? 'black' : 'white'} customSquareStyles={marks}
             customDarkSquareStyle={{ background: 'var(--dark, #3d5a80)' }} customLightSquareStyle={{ background: 'var(--light, #dce6f2)' }}
             onPieceDrop={(a, b) => move(a, b)}
             onSquareClick={(q) => { if (!from || !move(from, q)) setFrom(q); }} />
+          <Player mine mode={mode} color={dark ? 'b' : 'w'} active={!game.isGameOver() && turn === (dark ? 'b' : 'w')} />
           {mode === 'local' && <label><input type="checkbox" checked={flip} onChange={() => setFlip(!flip)} /> Переворачивать доску</label>}
           {mode === 'online' && <p className="panel">Комната {code}. {role === 's' && 'Вы зритель. '}<button onClick={share}>Пригласить друга</button></p>}
           {mode !== 'online' && <button onClick={() => start(mode)}>Новая партия</button>}

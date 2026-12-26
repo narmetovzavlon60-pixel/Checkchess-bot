@@ -4,6 +4,7 @@ import WebApp from '@twa-dev/sdk';
 import { Action, View, deal, act, view, actor, rank, suit, beats } from './ai/durakRules';
 import { useReward } from './data/themesShop';
 import { durakMove } from './ai/durakBot';
+import Player from './Players';
 import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
 import { Face } from './Face';
@@ -104,12 +105,9 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
         </div>
       ) : !v ? <p>Подключаемся к серверу…</p> : (
         <>
-          <div className={`player ${v.actor !== seat ? 'turn' : ''}`}>
-            <span className="face">{mode === 'bot' ? '🤖' : '👤'}</span>
-            <b>{who(seat >= 0 ? 1 - seat : 1)}<small>карт: {v.counts[seat >= 0 ? 1 - seat : 1]}</small></b>
-            <div className="cards mini">{Array.from({ length: Math.min(v.counts[seat >= 0 ? 1 - seat : 1], 10) }, (_, i) => <span key={i} className="card back" />)}</div>
-          </div>
-          <div className="felt durak-felt">
+          <Player mine={false} mode={mode} color="b" active={v.winner === null && v.actor !== seat} title={mode === 'local' ? `Игрок ${2 - seat}` : undefined} note={`карт: ${v.counts[1 - Math.max(seat, 0)]}`} />
+          <div className="cards mini">{Array.from({ length: Math.min(v.counts[1 - Math.max(seat, 0)], 10) }, (_, i) => <span key={i} className="card back" />)}</div>
+          <div className={`felt durak-felt ${v.attacker === seat ? 'atk-me' : 'atk-them'}`}>
             <div className="deck">
               <Card c={v.trump} />
               {v.deck > 1 && <span className="card back" />}
@@ -128,6 +126,7 @@ export default function DurakGame({ uid, invited }: { uid: string; invited?: str
             : seat !== v.attacker ? 'Отбивайтесь или возьмите карты'
             : !v.table.length ? 'Ваш ход: атакуйте' : v.taking ? 'Подкиньте ещё или отдайте' : 'Подкиньте или нажмите «Бито»'}</p>
           <div className="cards hand">{v.hand.map((c) => <Card key={c} c={c} dim={!can(c)} onClick={() => send({ type: 'play', card: c, target })} />)}</div>
+          <Player mine mode={mode} color="w" active={mine} title={mode === 'local' ? `Игрок ${seat + 1}` : undefined} note={`карт: ${v.hand.length}`} />
           <div className="actions">
             {mine && seat !== v.attacker && <>
               <button className="danger" onClick={() => send({ type: 'take' })}>Взять карты</button>

@@ -4,6 +4,7 @@ import WebApp from '@twa-dev/sdk';
 import { State, Move, start, legal, apply, result } from './ai/checkersRules';
 import { useReward } from './data/themesShop';
 import { think } from './ai/think';
+import Player from './Players';
 import { startCorners } from './ai/corners';
 import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
@@ -24,6 +25,14 @@ export default function Checkers({ uid, invited, corners }: { uid: string; invit
   const [role, setRole] = useState('');
   const [ready, setReady] = useState(false);
   const socket = useRef<Socket>();
+  // откуда приехала шашка: пустая теперь клетка, где раньше стоял тот же цвет
+  const prev = useRef(state.board), moved = useRef<{ from: number; to: number }>();
+  if (prev.current !== state.board) {
+    const old = prev.current, to = [...state.board].findIndex((p, q) => p !== '.' && old[q] === '.');
+    const from = [...old].findIndex((p, q) => state.board[q] === '.' && p.toLowerCase() === state.board[to]?.toLowerCase());
+    moved.current = to >= 0 && from >= 0 ? { from, to } : undefined;
+    prev.current = state.board;
+  }
   const winner = result(state);
   const moves = winner ? [] : legal(state);
 
@@ -104,17 +113,20 @@ export default function Checkers({ uid, invited, corners }: { uid: string; invit
         <>
           <p aria-live="polite">{winner === 'draw' ? 'Ничья' : winner ? `Победили ${winner === 'w' ? 'белые' : 'чёрные'}`
             : mode === 'online' && !ready ? 'Ждём соперника или сервер' : `Ход ${state.turn === 'w' ? 'белых' : 'чёрных'}${moves[0]?.taken.length ? ', нужно бить' : ''}`}</p>
+          <Player mine={false} mode={mode} color={reversed ? 'w' : 'b'} active={!winner && state.turn === (reversed ? 'w' : 'b')} />
           <div className="board">
             {cells.map((q) => {
               const p = state.board[q];
               return (
                 <button key={q} onClick={() => click(q)} aria-label={`Клетка ${'abcdefgh'[q & 7]}${8 - (q >> 3)}`}
                   className={`${((q >> 3) + (q & 7)) % 2 ? 'dark' : ''} ${sel.includes(q) ? 'sel' : ''} ${corners && sel.length && moves.some((m) => m.path[0] === sel[0] && m.path[1] === q) ? 'target' : ''}`}>
-                  {p !== '.' && <i className={p.toLowerCase()}>{p === p.toUpperCase() ? '♛' : ''}</i>}
+                  {p !== '.' && <i key={p + q} className={`${p.toLowerCase()} ${moved.current?.to === q ? 'slide' : ''}`}
+                    style={moved.current?.to === q ? { '--dx': `${((moved.current.from & 7) - (q & 7)) * (reversed ? -119 : 119)}%`, '--dy': `${((moved.current.from >> 3) - (q >> 3)) * (reversed ? -119 : 119)}%` } as React.CSSProperties : undefined}>{p === p.toUpperCase() ? '♛' : ''}</i>}
                 </button>
               );
             })}
           </div>
+          <Player mine mode={mode} color={reversed ? 'b' : 'w'} active={!winner && state.turn === (reversed ? 'b' : 'w')} />
           {mode === 'local' && <label><input type="checkbox" checked={flip} onChange={() => setFlip(!flip)} /> Переворачивать доску</label>}
           {mode === 'online' && <p className="panel">Комната {code}. {role === 's' && 'Вы зритель. '}<button onClick={share}>Пригласить друга</button></p>}
           {mode !== 'online' && <button onClick={() => begin(mode)}>Новая партия</button>}

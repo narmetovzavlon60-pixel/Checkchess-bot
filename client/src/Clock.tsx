@@ -5,9 +5,9 @@ import { sound } from './utils/sound';
 
 type Info = { left: number | null; lost: boolean | null; over: boolean; reason?: string; voted: boolean; offered: boolean; code: string; player: boolean; tour: boolean;
   agreed: boolean; drawMine: boolean; drawTheirs: boolean; log: string[]; running: boolean | null; bank: number[] | null };
-const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 type State = Info & { at: number; until: number | null; socket: Socket };
-export const clock = (info: Info | null, socket?: Socket) => window.dispatchEvent(new CustomEvent('clock', { detail: info && { ...info, socket } }));
+export let latest: Info | null = null;
+export const clock = (info: Info | null, socket?: Socket) => { latest = info; window.dispatchEvent(new CustomEvent('clock', { detail: info && { ...info, socket } })); };
 
 export default function Clock() {
   const [state, setState] = useState<State | null>(null);
@@ -46,10 +46,6 @@ export default function Clock() {
     <div className="match">
       {lost !== null && <p className="clock low">{state.reason === 'resign' ? (lost ? 'Вы сдались' : 'Соперник сдался: вы победили') : lost ? 'Время вышло: вы проиграли' : 'Время вышло: вы победили'}</p>}
       {state.agreed && <p className="clock">Ничья по согласию</p>}
-      {state.bank && <div className="banks">{['Вы', 'Соперник'].map((name, i) => {
-        const active = !state.over && state.running === (i === 0);
-        return <span key={name} className={`clock ${active ? 'on' : ''}`}>{name} {mmss(Math.max(0, state.bank![i] - (active ? now - state.at : 0)))}</span>;
-      })}</div>}
       {state.log.length > 0 && <div className="moves">{state.log.map((m, i) => <span key={i}>{i % 2 === 0 && <b>{i / 2 + 1}.</b>} {m}</span>).reverse()}</div>}
       {!state.bank && s !== null && !state.over && <p className={`clock ${s <= 10 ? 'low' : ''}`}>⏱ {s} с на ход</p>}
       {duel && !state.over && state.bank && <button disabled={state.drawMine} onClick={() => send('draw')}>{state.drawTheirs ? 'Принять ничью' : state.drawMine ? 'Ничья предложена' : '🤝 Ничья'}</button>}

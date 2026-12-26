@@ -4,6 +4,7 @@ import WebApp from '@twa-dev/sdk';
 import { Nardy, Step, start, legal, act } from './ai/nardyRules';
 import { nardyMove } from './ai/nardyBot';
 import { useReward } from './data/themesShop';
+import Player from './Players';
 import { clock } from './Clock';
 import { sound, muted, toggleMute } from './utils/sound';
 
@@ -26,7 +27,7 @@ export default function NardyGame({ uid, invited }: { uid: string; invited?: str
 
   useEffect(() => {
     if (mode !== 'bot' || s.turn === human || s.winner !== null) return;
-    const t = setTimeout(() => { const n = act(s, s.turn, nardyMove(s)); if (n) { sound('move'); setState(n); } }, 700);
+    const t = setTimeout(() => { const n = act(s, s.turn, nardyMove(s)); if (n) { sound(n.turn !== s.turn ? 'dice' : 'move'); setState(n); } }, 700);
     return () => clearTimeout(t);
   }, [s, mode, human]);
   useEffect(() => {
@@ -45,7 +46,7 @@ export default function NardyGame({ uid, invited }: { uid: string; invited?: str
     if (mode === 'online') { socket.current?.emit('move', { action: m }); return; }
     const n = act(s, seat, m);
     if (!n) return;
-    sound(n.winner !== null ? 'end' : n.turn !== s.turn ? 'chip' : 'move');
+    sound(n.winner !== null ? 'end' : n.turn !== s.turn ? 'dice' : 'move');
     WebApp.HapticFeedback.impactOccurred('light');
     setState(n);
   }
@@ -94,11 +95,13 @@ export default function NardyGame({ uid, invited }: { uid: string; invited?: str
       ) : (
         <>
           <p aria-live="polite">{s.winner !== null ? `Победили ${s.winner ? 'чёрные' : 'белые'}` : mode === 'online' && !ready ? 'Ждём соперника: отправьте приглашение' : `Ход ${s.turn ? 'чёрных' : 'белых'}${mine ? ' (вы)' : ', ждите'}`}</p>
+          <Player mine={false} mode={mode} color={seat === 1 && mode !== 'local' ? 'w' : 'b'} active={s.winner === null && s.turn === (seat === 1 && mode !== 'local' ? 0 : 1)} />
           <div className="nardy">
             <div className="row top">{Array.from({ length: 12 }, (_, k) => point(11 - k))}</div>
-            <div className="dice">{s.rolled.map((d, k) => <span key={`${k}${d}${s.turn}`}>{'⚀⚁⚂⚃⚄⚅'[d - 1]}</span>)}</div>
+            <div className="dice">{s.rolled.map((d, k) => <span key={`${k}${d}${s.turn}`} className={`die d${d}`} aria-label={String(d)}>{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</span>)}</div>
             <div className="row">{Array.from({ length: 12 }, (_, k) => point(12 + k))}</div>
           </div>
+          <Player mine mode={mode} color={seat === 1 && mode !== 'local' ? 'b' : 'w'} active={s.winner === null && s.turn === (seat === 1 && mode !== 'local' ? 1 : 0)} />
           <p>Выведено: белые {s.off[0]}, чёрные {s.off[1]}</p>
           {bear && <div className="actions"><button className="gold" onClick={() => play(bear)}>Выбросить шашку</button></div>}
           {mode === 'online' && <p className="panel">Комната {code}. <button onClick={share}>Пригласить друга</button></p>}

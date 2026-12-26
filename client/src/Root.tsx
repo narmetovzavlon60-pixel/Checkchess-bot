@@ -3,6 +3,7 @@ import WebApp from '@twa-dev/sdk';
 import { uid } from './uid';
 import { league } from './league';
 import Clock from './Clock';
+import { NAV, ART } from './icons';
 import { lang, toggleLang } from './i18n';
 import Legal from './Legal';
 import { useShop, claimDaily, today } from './data/themesShop';
@@ -50,7 +51,7 @@ export default function Root() {
   const resume = () => { sessionStorage.setItem('room', last); location.reload(); };
   useEffect(() => {
     sessionStorage.removeItem('room');
-    const t = setTimeout(() => setSplash(false), 1700);
+    const t = setTimeout(() => setSplash(false), 350);
     const done = (e: Event) => {
       const won = (e as CustomEvent<boolean>).detail;
       setResult(won);
@@ -71,11 +72,12 @@ export default function Root() {
     encodeURIComponent(`https://t.me/${import.meta.env.VITE_BOT_USERNAME}?startapp=ref_${user?.id ?? 0}`) +
     '&text=' + encodeURIComponent('Сыграем? Шахматы, шашки, дурак и нарды прямо в Telegram')); };
   const go = (id: string) => {
-    if (id === 'find' || id === 'tour') { try { WebApp.requestWriteAccess(); } catch { /* старый Telegram */ } } setRoom(undefined); sound('click'); setPage(id); setShop(false); };
+    if (id === 'find' || id === 'tour') { try { WebApp.requestWriteAccess(); } catch { /* старый Telegram */ } } setRoom(undefined); sound(GAMES.some((g) => g.id === id) ? 'open' : 'click'); window.scrollTo(0, 0); setPage(id); setShop(false); };
   const avatar = user?.photo_url
     ? <img className="avatar" src={user.photo_url} alt="" />
     : <span className="avatar">{user?.first_name[0] ?? '♛'}</span>;
 
+  const hub = ['lobby', 'tour', 'awards', 'profile'].includes(page);
   if (splash) return (
     <div className="splash">
       <div className="logo">♛</div>
@@ -87,10 +89,7 @@ export default function Root() {
   );
   return (
     <>
-      <div className="tabs">
-        <button onClick={() => go('lobby')}>⌂ Игры</button>
-        <button aria-pressed={shop} onClick={() => { sound('click'); setShop(!shop); }}>🛍 Магазин · 🪙 {save.coins}</button>
-      </div>
+      {!hub && <div className="topbar"><button onClick={() => go('lobby')}>‹ Игры</button><span>🪙 {save.coins}</span></div>}
       <Suspense fallback={<div className="loader wait" />}>
       {shop && <Shop />}
       <div hidden={shop} className={`page in-${page}`} key={page}>
@@ -107,30 +106,28 @@ export default function Root() {
         {page === 'nardy' && <Nardy uid={uid} invited={room?.[0] === 'N' ? room : undefined} />}
         {page === 'lobby' && (
           <main>
-            <header><button className="me" aria-label="Профиль" onClick={() => go('profile')}>{avatar}</button><h1 onClick={() => go('profile')}>{user?.first_name ?? 'Гость'}<small>{league(me?.rating ?? 1000).icon} {league(me?.rating ?? 1000).name} · {me?.rating ?? 1000} · Профиль ›</small></h1>
-              <button aria-label="Til / Язык" onClick={toggleLang}>{lang === 'ru' ? 'UZ' : 'RU'}</button>
-              <button aria-label="Правила" onClick={() => setHelp(!help)}>?</button></header>
-            <button className="bonus" disabled={save.daily === today()} onClick={() => { claimDaily(); sound('chip'); }}>
-              <span>🪙 <b>{save.coins}</b></span>{save.daily === today() ? 'Бонус получен' : 'Забрать +100'}
-            </button>
-            {last && <button className="bonus" onClick={resume}>↩ Вернуться в партию<span>{last}</span></button>}
+            <header><button className="me" aria-label="Профиль" onClick={() => go('profile')}>{avatar}</button><h1 onClick={() => go('profile')}>{user?.first_name ?? 'Гость'}<small>{league(me?.rating ?? 1000).icon} {league(me?.rating ?? 1000).name} · {me?.rating ?? 1000}</small></h1>
+              <span className="coins">🪙 {save.coins}</span><button aria-label="Til / Язык" onClick={toggleLang}>{lang === 'ru' ? 'UZ' : 'RU'}</button></header>
             <button className="find" onClick={() => go('find')}>⚡ Найти соперника<small>Онлайн с любым игроком</small></button>
-            <button className="bonus" onClick={invite}>🎁 Пригласить друга<span>+200 🪙 · {save.invited}</span></button>
-            <button className="bonus" onClick={() => go('tour')}>🏆 Турниры<span>до 8 игроков</span></button>
-            <button className="bonus" onClick={() => go('awards')}>🏅 Задания и достижения<span>{save.got.length} / 10</span></button>
-            <h2>Выберите игру</h2>
-            <div className="list">
+            {last && <button className="bonus" onClick={resume}>↩ Вернуться в партию<span>{last}</span></button>}
+            <div className="quick">
+              <button disabled={save.daily === today()} onClick={() => { claimDaily(); sound('chip'); }}><b>🎁</b>{save.daily === today() ? 'Бонус получен' : 'Бонус +100'}</button>
+              <button onClick={invite}><b>👥</b>Пригласить +200</button>
+              <button onClick={() => setHelp(!help)}><b>📖</b>Правила</button>
+            </div>
+            {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
+              <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
+            <h2>Все игры</h2>
+            <div className="games">
               {GAMES.map((g) => (
-                <button key={g.id} className={`row-game g-${g.id}`} onClick={() => go(g.id)}>
-                  <i>{g.icon}</i><span><b>{g.name}</b><small>{g.hint}</small></span><em>Играть</em>
+                <button key={g.id} className={`game g-${g.id}`} onClick={() => go(g.id)}>
+                  {ART[g.id]}<b>{g.name}</b><small>{g.hint}</small>
                 </button>
               ))}
             </div>
             <button className="legal-link" onClick={() => setLegal(true)}>{lang === 'ru' ? 'Условия и конфиденциальность' : 'Shartlar va maxfiylik'}</button>
             {legal && <div className="legal-layer"><Legal onClose={() => setLegal(false)} /></div>}
-            <p className="version">v 26.12-2</p>
-            {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
-              <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
+            <p className="version">v 26.12-5</p>
             <h2>Рейтинг онлайн-игроков</h2>
             <div className="chips">{[['', 'Все'], ['C', 'Шахматы'], ['S', 'Шашки'], ['D', 'Дурак'], ['N', 'Нарды'], ['U', 'Уголки'], ['M', 'Морской бой']].map(([id, name]) =>
               <button key={id} aria-pressed={board === id} onClick={() => { sound('click'); setTop([]); setBoard(id); }}>{name}</button>)}</div>
@@ -141,6 +138,8 @@ export default function Root() {
         <Clock key={`clock-${page}`} />
       </div>
       </Suspense>
+      {(hub || shop) && <div className="dock">{([['lobby', 'Игры'], ['tour', 'Турниры'], ['awards', 'Награды'], ['shop', 'Магазин'], ['profile', 'Профиль']] as const).map(([id, name]) =>
+        <button key={id} aria-pressed={id === 'shop' ? shop : !shop && page === id} onClick={() => { if (id === 'shop') { sound('click'); setShop(true); } else go(id); }}>{NAV[id]}<span>{name}</span></button>)}</div>}
       {result !== null && (
         <div className={`result ${result ? 'won' : ''}`} onClick={() => setResult(null)}>
           {result && Array.from({ length: 24 }, (_, i) => <span key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 8) * 0.1}s`, background: `hsl(${i * 47} 90% 62%)` }} />)}

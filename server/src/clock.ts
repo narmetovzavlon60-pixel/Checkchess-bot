@@ -37,6 +37,7 @@ export function arm(code: string, r: Room) {
 }
 // true, если время вышло и состояние изменилось
 export function expire(code: string, r: Room): boolean {
+  if (!r.deadline || Date.now() < r.deadline) return false;
   const seat = mover(code, r);
   if (seat === null || !r.deadline || Date.now() < r.deadline) return false;
   if (code[0] === 'P') {

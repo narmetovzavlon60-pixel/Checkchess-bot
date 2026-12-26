@@ -42,7 +42,7 @@ async function send(code: string, r: Room) {
   for (const s of sockets) {
     const seat = s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1;
     s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length,
-      clock: { left: r.deadline ? r.deadline - Date.now() : null, lost: r.forfeit === undefined || seat < 0 ? null : seat !== r.forfeit,
+      clock: { names: seat < 0 ? [] : [seat, 1 - seat].map((i) => { const uid = [r.w, r.b][i]; return uid ? r.tg?.[uid]?.first_name ?? null : null; }), left: r.deadline ? r.deadline - Date.now() : null, lost: r.forfeit === undefined || seat < 0 ? null : seat !== r.forfeit,
         over: outcome(code, r) !== null, reason: r.reason, code, player: seat >= 0 || code[0] === 'P', tour: !!match(code),
         agreed: !!r.agreed, drawMine: r.drawBy === s.data.id, drawTheirs: !!r.drawBy && r.drawBy !== s.data.id,
         log: code[0] === 'C' ? r.game.history() : r.log ?? [],
@@ -118,7 +118,7 @@ io.on('connection', (s) => {
   });
 });
 setInterval(() => rooms.forEach((r, c) => { if (expire(c, r)) { void settle(c, r); void send(c, r); } }), 1000);
-setInterval(() => rooms.forEach((r, c) => { if (Date.now() - r.touched > 36e5 * 6) rooms.delete(c); }), 36e5);
+setInterval(() => rooms.forEach((r, c) => { if (Date.now() - r.touched > 36e5) rooms.delete(c); }), 36e5);
 
 if (process.env.BOT_TOKEN && process.env.WEBAPP_URL) {
   const bot = new Bot(process.env.BOT_TOKEN);

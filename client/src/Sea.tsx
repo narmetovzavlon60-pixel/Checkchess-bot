@@ -3,6 +3,7 @@ import { io, Socket } from 'socket.io-client';
 import WebApp from '@twa-dev/sdk';
 import { Sea, SeaAction, SeaView, start, act, view, board } from './ai/seaRules';
 import { useReward } from './data/themesShop';
+import Player from './Players';
 import { clock } from './Clock';
 import { sound } from './utils/sound';
 
@@ -34,7 +35,7 @@ export default function SeaGame({ uid, invited }: { uid: string; invited?: strin
 
   useEffect(() => {
     if (mode !== 'bot' || actor !== 1 || state.winner !== null) return;
-    const t = setTimeout(() => { const n = act(state, 1, { type: 'shot', cell: botShot(state) }); if (n) { sound('move'); setState(n); } }, 500);
+    const t = setTimeout(() => { const n = act(state, 1, { type: 'shot', cell: botShot(state) }); if (n) { sound(n.turn === state.turn ? 'boom' : 'splash'); setState(n); } }, 500);
     return () => clearTimeout(t);
   }, [state, mode]);
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function SeaGame({ uid, invited }: { uid: string; invited?: strin
     if (mode === 'online') { socket.current?.emit('move', { action: a }); return; }
     const n = act(state, seat, a);
     if (!n) return;
-    sound(a.type !== 'shot' ? 'click' : n.winner !== null ? 'end' : n.turn === state.turn ? 'capture' : 'move');
+    sound(a.type !== 'shot' ? 'click' : n.winner !== null ? 'end' : n.turn === state.turn ? 'boom' : 'splash');
     WebApp.HapticFeedback.impactOccurred('light');
     setState(n);
   }
@@ -91,8 +92,10 @@ export default function SeaGame({ uid, invited }: { uid: string; invited?: strin
         <>
           <p className={`banner ${mine ? 'go' : ''}`} aria-live="polite">{v.winner !== null ? (mode === 'local' ? `Победил Игрок ${v.winner + 1}` : v.winner === seat ? 'Победа!' : 'Ваш флот потоплен')
             : !battle ? (seat >= 0 && v.ready[seat] ? 'Ждём соперника' : 'Расставьте корабли') : mine ? 'Ваш выстрел' : 'Стреляет соперник…'}</p>
+          <Player mine={false} mode={mode} color="b" active={battle && v.winner === null && v.turn !== seat} title={mode === 'local' ? `Игрок ${2 - seat}` : undefined} note={`на плаву: ${20 - (v.enemy.match(/[x#]/g)?.length ?? 0)} клеток`} />
           {battle && grid(v.enemy, true)}
           {grid(v.mine)}
+          <Player mine mode={mode} color="w" active={mine} title={mode === 'local' ? `Игрок ${seat + 1}` : undefined} note={`на плаву: ${20 - (v.mine.match(/[x#]/g)?.length ?? 0)} клеток`} />
           {seat >= 0 && !v.ready[seat] && <div className="actions">
             <button onClick={() => send({ type: 'place' })}>Переставить</button>
             <button className="gold" onClick={() => send({ type: 'ready' })}>Готово</button>
