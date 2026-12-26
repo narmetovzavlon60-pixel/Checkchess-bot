@@ -37,3 +37,12 @@ create table if not exists tournaments (
 );
 alter table tournaments enable row level security;
 grant select, insert, update on table public.tournaments to service_role;
+
+create table if not exists visits (
+  id bigint primary key,
+  first_seen date not null default current_date,
+  last_seen date not null default current_date,
+  ref bigint
+);
+alter table visits enable row level security;
+grant select, insert, update on table public.visits to service_role;

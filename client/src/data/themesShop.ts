@@ -26,9 +26,9 @@ export const ITEMS: Item[] = [
   item('app-sunset', 'Тема приложения', 'Закат', 100, { '--bg': '#2b1630', '--fg': '#fff1e6', '--accent': '#ff8a5c' }),
 ];
 
-type Save = { coins: number; owned: string[]; active: Record<string, string>; daily: string; wins: number; losses: number; updated: number; games: number; streak: number; got: string[]; day: { date: string; games: number; wins: number; got: string[] } };
+type Save = { coins: number; owned: string[]; active: Record<string, string>; daily: string; wins: number; losses: number; updated: number; games: number; streak: number; got: string[]; day: { date: string; games: number; wins: number; got: string[] }; refPaid: number; welcomed: boolean; invited: number };
 function load(): Save {
-  const fresh: Save = { coins: 100, owned: [], active: {}, daily: '', wins: 0, losses: 0, updated: 0, games: 0, streak: 0, got: [], day: { date: '', games: 0, wins: 0, got: [] } };
+  const fresh: Save = { coins: 100, owned: [], active: {}, daily: '', wins: 0, losses: 0, updated: 0, games: 0, streak: 0, got: [], day: { date: '', games: 0, wins: 0, got: [] }, refPaid: 0, welcomed: false, invited: 0 };
   try { return { ...fresh, ...JSON.parse(localStorage.getItem('shop') ?? '{}') }; } catch { return fresh; }
 }
 let save = load();
@@ -46,12 +46,24 @@ function store(next: Save) {
   applyThemes();
   listeners.forEach((f) => f());
 }
+// +200 за каждого нового друга, +100 тому, кто пришёл по приглашению
+function visit() {
+  const ref = WebApp.initDataUnsafe.start_param?.match(/^ref_(\d+)$/)?.[1];
+  fetch(`${import.meta.env.VITE_SOCKET_URL}/visit`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: WebApp.initData, ref }),
+  }).then((r) => (r.ok ? r.json() : null)).then((v) => {
+    if (!v) return;
+    const fresh = Math.max(0, v.invited - save.refPaid), hello = v.welcome && !save.welcomed;
+    if (fresh || hello || v.invited !== save.invited) update({ invited: v.invited, refPaid: save.refPaid + fresh, welcomed: save.welcomed || hello, coins: save.coins + fresh * 200 + (hello ? 100 : 0) });
+  }).catch(() => {});
+}
 export function sync() {
   if (!WebApp.initData) return;
   api({}).then((r) => {
     pulled = true;
     if (r.save && r.save.updated > startedWith) store({ ...save, ...r.save });
     else api({ save }).catch(() => {});
+    visit();
   }).catch(() => setTimeout(sync, 15000));
 }
 

@@ -4,6 +4,7 @@ import { profileRoutes, user } from './profile';
 import { ratingRoutes, settle } from './rating';
 import { arm, expire } from './clock';
 import { matchmaking } from './find';
+import { visitRoutes } from './visits';
 import { resign, rematch, draw } from './match';
 import { outcome } from './rating';
 import { tournamentRoutes, match } from './tournament';
@@ -22,6 +23,7 @@ app.get('/health', (_q, res) => { res.send('ok'); });
 profileRoutes(app);
 ratingRoutes(app);
 tournamentRoutes(app);
+visitRoutes(app);
 // одна ошибка не должна ронять все партии
 process.on('unhandledRejection', (e) => console.error(e));
 const http = createServer(app);
