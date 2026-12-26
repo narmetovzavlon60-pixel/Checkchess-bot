@@ -8,7 +8,7 @@ const BANK = Number(process.env.CLOCK_MS) || 300000, INC = 3000;
 const TURN = Number(process.env.TURN_MS) || 60000;
 
 // чей ход: 0 (w), 1 (b) или null, если партия не идёт
-function mover(code: string, r: Room): number | null {
+export function mover(code: string, r: Room): number | null {
   if (code[0] === 'P') return r.pk && !r.pk.done ? r.pk.turn : null;
   if (!r.w || !r.b || r.forfeit !== undefined || r.agreed) return null;
   if (code[0] === 'D') return r.dk && r.dk.winner === null ? actor(r.dk) : null;

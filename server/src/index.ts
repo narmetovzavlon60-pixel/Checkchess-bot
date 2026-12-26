@@ -2,7 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import { profileRoutes, user } from './profile';
 import { ratingRoutes, settle } from './rating';
-import { arm, expire } from './clock';
+import { notify, setBot, muted } from './notify';
+import { arm, expire, mover } from './clock';
 import { matchmaking } from './find';
 import { visitRoutes } from './visits';
 import { resign, rematch, draw } from './match';
@@ -33,7 +34,12 @@ const view = (r: Room) => ({ fen: r.game.fen(), ck: r.ck, ready: !!(r.w && r.b) 
 // в дураке каждый получает только свою руку
 async function send(code: string, r: Room) {
   arm(code, r);
-  for (const s of await io.in(code).fetchSockets()) {
+  const sockets = await io.in(code).fetchSockets();
+  const away = (uid?: string) => (uid && !sockets.some((x) => x.data.id === uid) ? r.tg?.[uid]?.id : undefined);
+  const seat = mover(code, r);
+  const turn = seat === null || code[0] === 'P' ? undefined : away([r.w, r.b][seat]);
+  if (turn) notify(turn, code, '♟ Ваш ход! Часы идут.\n♟ Sizning navbatingiz!');
+  for (const s of sockets) {
     const seat = s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1;
     s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length,
       clock: { left: r.deadline ? r.deadline - Date.now() : null, lost: r.forfeit === undefined || seat < 0 ? null : seat !== r.forfeit,
@@ -64,6 +70,11 @@ io.on('connection', (s) => {
     s.data.role = code[0] === 'P' ? seatPoker(r, id) : pair && !(tg && pair.ids.includes(tg.id)) ? 's' : seat(r, id);
     s.emit('role', s.data.role);
     const who = user(p.initData);
+    // создатель ушёл отправлять приглашение: зовём его, когда соперник зашёл
+    const host = r.w === id ? r.b : r.w;
+    if (s.data.role !== 's' && host && host !== id && r.tg?.[host]) {
+      void io.in(code).fetchSockets().then((all) => { if (!all.some((x) => x.data.id === host)) notify(r.tg![host].id, code, '🤝 Соперник зашёл в комнату.\n🤝 Raqib xonaga kirdi.'); });
+    }
     if (who && (s.data.role === 'w' || s.data.role === 'b')) (r.tg ??= {})[id] = who;
     void send(code, r);
   });
@@ -114,6 +125,9 @@ if (process.env.BOT_TOKEN && process.env.WEBAPP_URL) {
   bot.command('start', (c) => c.reply('Шахматы, шашки, дурак и покер', {
     reply_markup: new InlineKeyboard().webApp('Играть', process.env.WEBAPP_URL!),
   }));
+  setBot(bot);
+  bot.command('mute', (c) => { muted.add(c.from!.id); return c.reply('Уведомления выключены. Включить: /unmute'); });
+  bot.command('unmute', (c) => { muted.delete(c.from!.id); return c.reply('Уведомления включены.'); });
   bot.command(['terms', 'privacy'], (c) => c.reply(
     'Checkchess: только развлечение и обучение, без игры на деньги. Полные условия и политика конфиденциальности внутри приложения.\n\n' +
     'Checkchess: faqat koʻngilochar va oʻrganish uchun, pulga oʻyin yoʻq. Toʻliq shartlar va maxfiylik siyosati ilova ichida.',

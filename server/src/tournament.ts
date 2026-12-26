@@ -1,4 +1,5 @@
 import express, { Express } from 'express';
+import { notify } from './notify';
 import { db, user, hasDb } from './profile';
 
 type Pair = { a: number; b: number; code: string; result: 0 | 1 | 'draw' | null };
@@ -53,6 +54,7 @@ export function tournamentRoutes(app: Express) {
           t.pairs.push({ a, b, code: t.game === 'D' ? 'DP' + rand(4) : t.game + rand(5), result: null });
         t.started = true;
         await save(t);
+        t.players.filter((p) => p.id !== u.id).forEach((p) => notify(p.id, t!.id, '🏆 Турнир начался! Ваши партии ждут.\n🏆 Turnir boshlandi!'));
       }
       res.json(view(t, u.id));
     } catch (e) { console.error(e); res.sendStatus(500); }

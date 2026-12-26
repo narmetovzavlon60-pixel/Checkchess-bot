@@ -70,7 +70,8 @@ export default function Root() {
   const invite = () => { sound('click'); WebApp.openTelegramLink('https://t.me/share/url?url=' +
     encodeURIComponent(`https://t.me/${import.meta.env.VITE_BOT_USERNAME}?startapp=ref_${user?.id ?? 0}`) +
     '&text=' + encodeURIComponent('Сыграем? Шахматы, шашки, дурак и нарды прямо в Telegram')); };
-  const go = (id: string) => { setRoom(undefined); sound('click'); setPage(id); setShop(false); };
+  const go = (id: string) => {
+    if (id === 'find' || id === 'tour') { try { WebApp.requestWriteAccess(); } catch { /* старый Telegram */ } } setRoom(undefined); sound('click'); setPage(id); setShop(false); };
   const avatar = user?.photo_url
     ? <img className="avatar" src={user.photo_url} alt="" />
     : <span className="avatar">{user?.first_name[0] ?? '♛'}</span>;
@@ -127,7 +128,7 @@ export default function Root() {
             </div>
             <button className="legal-link" onClick={() => setLegal(true)}>{lang === 'ru' ? 'Условия и конфиденциальность' : 'Shartlar va maxfiylik'}</button>
             {legal && <div className="legal-layer"><Legal onClose={() => setLegal(false)} /></div>}
-            <p className="version">v 26.12-1</p>
+            <p className="version">v 26.12-2</p>
             {help && <div className="panel">{GAMES.map((g) => <p key={g.id}><b>{g.name}.</b> {g.rules}</p>)}
               <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
             <h2>Рейтинг онлайн-игроков</h2>
