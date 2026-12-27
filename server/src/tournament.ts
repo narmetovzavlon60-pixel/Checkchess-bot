@@ -43,7 +43,7 @@ export function tournamentRoutes(app: Express) {
       const { action, game, id } = req.body;
       const me = { id: u.id, name: u.first_name.slice(0, 32) };
       let t = tours.get(String(id));
-      if (action === 'create' && ['C', 'S', 'D', 'N', 'U', 'M'].includes(game)) {
+      if (action === 'create' && ['C', 'S', 'N', 'U', 'M'].includes(game)) {
         t = { id: 'T' + rand(5), game, owner: u.id, players: [me], started: false, pairs: [] };
         await save(t);
       }
@@ -51,7 +51,7 @@ export function tournamentRoutes(app: Express) {
       if (action === 'join' && !t.started && t.players.length < 8 && !t.players.some((p) => p.id === u.id)) { t.players.push(me); await save(t); }
       if (action === 'start' && !t.started && t.owner === u.id && t.players.length > 1) {
         for (let a = 0; a < t.players.length; a++) for (let b = a + 1; b < t.players.length; b++)
-          t.pairs.push({ a, b, code: t.game === 'D' ? 'DP' + rand(4) : t.game + rand(5), result: null });
+          t.pairs.push({ a, b, code: t.game + rand(5), result: null });
         t.started = true;
         await save(t);
         t.players.filter((p) => p.id !== u.id).forEach((p) => notify(p.id, t!.id, '🏆 Турнир начался! Ваши партии ждут.\n🏆 Turnir boshlandi!'));

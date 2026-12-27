@@ -14,9 +14,7 @@ import { view as seaView } from './games/sea';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { Bot, InlineKeyboard } from 'grammy';
-import { Room, newRoom, seat, move, moveCheckers, moveDurak, seatPoker, movePoker, moveNardy, moveSea, seatMany, moveMany } from './games/chess';
-import { view as pokerView } from './games/poker';
-import { view as durakView } from './games/durak';
+import { Room, newRoom, seat, move, moveCheckers, moveNardy, moveSea } from './games/chess';
 
 const origin = process.env.WEBAPP_URL?.replace(/\/$/, '') || '*';
 const app = express();
@@ -33,25 +31,24 @@ const http = createServer(app);
 const io = new Server(http, { cors: { origin } });
 const rooms = new Map<string, Room>();
 const view = (r: Room) => ({ fen: r.game.fen(), ck: r.ck, ready: !!(r.w && r.b) });
-// в дураке каждый получает только свою руку
+// каждому своё представление: в морском бое чужие корабли скрыты
 async function send(code: string, r: Room) {
   arm(code, r);
   const sockets = await io.in(code).fetchSockets();
   const away = (uid?: string) => (uid && !sockets.some((x) => x.data.id === uid) ? r.tg?.[uid]?.id : undefined);
   const seat = mover(code, r);
-  const turn = seat === null || code[0] === 'P' ? undefined : away([r.w, r.b][seat]);
+  const turn = seat === null ? undefined : away([r.w, r.b][seat]);
   if (turn) notify(turn, code, '♟ Ваш ход! Часы идут.\n♟ Sizning navbatingiz!');
   for (const s of sockets) {
     const seat = s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1;
-    s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, code[0] === 'K' ? (/^\d$/.test(s.data.role) ? Number(s.data.role) : -1) : seat), joined: r.ids.length,
+    s.emit('state', { ...view(r), joined: r.ids.length,
       clock: { names: seat < 0 ? [] : [seat, 1 - seat].map((i) => { const uid = [r.w, r.b][i]; return uid ? r.tg?.[uid]?.first_name ?? null : null; }), left: r.deadline ? r.deadline - Date.now() : null, lost: r.forfeit === undefined || seat < 0 ? null : seat !== r.forfeit,
-        over: outcome(code, r) !== null, reason: r.reason, code, player: seat >= 0 || code[0] === 'P', tour: !!match(code) || isArena(code), arena: isArena(code),
+        over: outcome(code, r) !== null, reason: r.reason, code, player: seat >= 0, tour: !!match(code) || isArena(code), arena: isArena(code),
         agreed: !!r.agreed, drawMine: r.drawBy === s.data.id, drawTheirs: !!r.drawBy && r.drawBy !== s.data.id,
         log: r.log ?? [],
         running: r.deadline && r.bank ? r.turnOf === seat : null,
         bank: r.bank && seat >= 0 ? [seat, 1 - seat].map((i) => i === r.turnOf && r.deadline ? Math.max(0, r.deadline - Date.now()) : r.bank![i]) : null,
-        voted: !!r.votes?.includes(s.data.id), offered: !!r.votes?.some((v) => v !== s.data.id) }, nd: r.nd, sm: r.sm && seaView(r.sm, s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1),
-      pk: r.pk && pokerView(r.pk, /^[0-3]$/.test(s.data.role) ? Number(s.data.role) : -1) });
+        voted: !!r.votes?.includes(s.data.id), offered: !!r.votes?.some((v) => v !== s.data.id) }, nd: r.nd, sm: r.sm && seaView(r.sm, s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1)  });
   }
 }
 
@@ -70,7 +67,7 @@ io.on('connection', (s) => {
     s.join(code);
     const pair = match(code), tg = user(p.initData);
     // в турнирную партию за стол садятся только назначенные участники
-    s.data.role = code[0] === 'K' ? seatMany(r, code, id) : code[0] === 'P' ? seatPoker(r, id) : pair && !(tg && pair.ids.includes(tg.id)) ? 's' : seat(r, id);
+    s.data.role = pair && !(tg && pair.ids.includes(tg.id)) ? 's' : seat(r, id);
     s.emit('role', s.data.role);
     const who = user(p.initData);
     // создатель ушёл отправлять приглашение: зовём его, когда соперник зашёл
@@ -110,11 +107,8 @@ io.on('connection', (s) => {
     const r = rooms.get(code);
     if (!r || !m || r.forfeit !== undefined) return;
     r.touched = Date.now();
-    if (code[0] === 'K') moveMany(r, code, id, m.action);
-    else if (code[0] === 'P') movePoker(r, id, m.action);
-    else if (r.sm) moveSea(r, id, m.action);
+    if (r.sm) moveSea(r, id, m.action);
     else if (r.nd) moveNardy(r, id, m.action);
-    else if (r.dk) moveDurak(r, id, m.action);
     else if (r.ck) moveCheckers(r, id, m.path);
     else if (typeof m.from === 'string' && typeof m.to === 'string') move(r, id, m.from, m.to);
     void settle(code, r);
@@ -126,7 +120,7 @@ setInterval(() => rooms.forEach((r, c) => { if (Date.now() - r.touched > 36e5) r
 
 if (process.env.BOT_TOKEN && process.env.WEBAPP_URL) {
   const bot = new Bot(process.env.BOT_TOKEN);
-  bot.command('start', (c) => c.reply('Шахматы, шашки, дурак и покер', {
+  bot.command('start', (c) => c.reply('Шахматы, шашки, нарды, уголки и морской бой', {
     reply_markup: new InlineKeyboard().webApp('Играть', process.env.WEBAPP_URL!),
   }));
   setBot(bot);

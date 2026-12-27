@@ -5,7 +5,7 @@ import { useShop } from './data/themesShop';
 
 type Stat = { rating: number; wins: number; losses: number; draws: number; game?: string };
 type Me = Stat & { place: number; games?: Stat[] };
-const NAMES: Record<string, string> = { C: 'Шахматы', S: 'Шашки', D: 'Дурак', N: 'Нарды', U: 'Уголки', M: 'Морской бой' };
+const NAMES: Record<string, string> = { C: 'Шахматы', S: 'Шашки', N: 'Нарды', U: 'Уголки', M: 'Морской бой' };
 
 export default function Profile() {
   const save = useShop();
@@ -24,8 +24,8 @@ export default function Profile() {
       <div className="hero"><div>{now.icon} {now.name}<strong>{s.rating}</strong></div></div>
       {next && <p className="panel"><span>До следующей лиги</span> <b>{next.from - s.rating}</b><progress className="bar" value={s.rating - now.from} max={next.from - now.from} /></p>}
       <div className="grid">{cells.map(([name, value]) => <div key={name} className="panel cell"><b>{value}</b><small>{name}</small></div>)}</div>
-      {!!me?.games?.length && <><h2>По играм</h2>
-        <ul className="panel top">{me.games.map((g) => <li key={g.game}><span>{NAMES[g.game!]}</span> {league(g.rating).icon}<b>{g.rating}</b></li>)}</ul></>}
+      {!!me?.games?.some((g) => NAMES[g.game!]) && <><h2>По играм</h2>
+        <ul className="panel top">{me.games.filter((g) => NAMES[g.game!]).map((g) => <li key={g.game}><span>{NAMES[g.game!]}</span> {league(g.rating).icon}<b>{g.rating}</b></li>)}</ul></>}
     </main>
   );
 }

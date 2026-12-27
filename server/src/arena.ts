@@ -7,7 +7,7 @@ type Row = { name: string; points: number; games: number };
 type Day = { id: string; players: Record<string, Row>; pairs: Record<string, number[]> };
 // 20:00–21:00 по Ташкенту (UTC+5); игра меняется по дням недели, начиная с воскресенья
 const OFFSET = 5 * 36e5, FROM = 20 * 36e5, TO = 21 * 36e5;
-const GAMES = ['C', 'C', 'S', 'N', 'D', 'U', 'M'];
+const GAMES = ['C', 'C', 'S', 'N', 'S', 'U', 'M'];
 export const clockNow = () => {
   const local = Date.now() + OFFSET, inDay = local % 864e5, date = new Date(local);
   const open = !!process.env.ARENA_ALWAYS || (inDay >= FROM && inDay < TO);
@@ -37,7 +37,7 @@ export function arenaSocket(_io: Server, s: Socket) {
     const met = other ? Object.values(d.pairs).filter((ids) => ids.includes(u.id) && ids.includes(other.uid)).length : 0;
     if (other && other.socket.connected && other.uid !== u.id && met < 3) {
       waiting = undefined;
-      const code = (now.game === 'D' ? 'DP' : now.game) + Math.random().toString(36).slice(2, now.game === 'D' ? 6 : 7).toUpperCase().padEnd(now.game === 'D' ? 4 : 5, '0');
+      const code = now.game + Math.random().toString(36).slice(2, 7).toUpperCase().padEnd(5, '0');
       d.pairs[code] = [other.uid, u.id];
       for (const [id, name] of [[u.id, u.first_name], [other.uid, other.name]] as const) d.players[id] ??= { name: name.slice(0, 32), points: 0, games: 0 };
       await save();

@@ -4,7 +4,7 @@ import WebApp from '@twa-dev/sdk';
 import { sound } from './utils/sound';
 
 type Info = { game: string; open: boolean; left: number; table: { name: string; points: number; games: number }[] };
-const NAMES: Record<string, string> = { C: 'Шахматы', S: 'Шашки', N: 'Нарды', D: 'Дурак', U: 'Уголки', M: 'Морской бой' };
+const NAMES: Record<string, string> = { C: 'Шахматы', S: 'Шашки', N: 'Нарды', U: 'Уголки', M: 'Морской бой' };
 const hms = (ms: number) => new Date(Math.max(0, ms)).toISOString().slice(11, 19);
 
 export default function Arena({ onFound }: { onFound: (code: string) => void }) {

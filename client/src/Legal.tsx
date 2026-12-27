@@ -8,7 +8,7 @@ const DOCS = {
   ru: {
     accept: 'Мне есть 18 лет или есть разрешение родителей. Принимаю условия',
     parts: [
-      ['Условия использования', 'Checkchess создан только для развлечения и обучения настольным и карточным играм. Используя приложение, вы принимаете эти условия.'],
+      ['Условия использования', 'Checkchess создан только для развлечения и обучения настольным играм. Используя приложение, вы принимаете эти условия.'],
       ['Без игры на деньги', 'В приложении нет ставок на деньги, платежей, призов и вывода средств. Монеты, фишки и рейтинг не имеют денежной стоимости, их нельзя купить, продать или обменять.'],
       ['Запрещено', 'Играть на деньги или имущество с помощью приложения, брать плату за участие, продавать монеты или аккаунты, жульничать, взламывать и выдавать сервис за свой. Коммерческое использование возможно только по письменному согласию автора.'],
       ['Ответственность', 'Пользователь сам отвечает за свои действия и соблюдение законов. Автор не участвует в договорённостях между игроками и не отвечает за них в пределах, разрешённых законом. Сервис предоставляется «как есть»: возможны перерывы, ошибки и потеря прогресса. Нарушителей можно ограничить в доступе.'],
@@ -20,7 +20,7 @@ const DOCS = {
   uz: {
     accept: 'Men 18 yoshdaman yoki ota-onam ruxsati bor. Shartlarni qabul qilaman',
     parts: [
-      ['Foydalanish shartlari', 'Checkchess faqat koʻngilochar va stol hamda karta oʻyinlarini oʻrganish uchun yaratilgan. Ilovadan foydalanib, siz ushbu shartlarni qabul qilasiz.'],
+      ['Foydalanish shartlari', 'Checkchess faqat koʻngilochar va stol oʻyinlarini oʻrganish uchun yaratilgan. Ilovadan foydalanib, siz ushbu shartlarni qabul qilasiz.'],
       ['Pulga oʻyin yoʻq', 'Ilovada pul tikish, toʻlovlar, sovrinlar va mablagʻ yechish yoʻq. Tanga, fishka va reytingning pul qiymati yoʻq, ularni sotib olish, sotish yoki almashtirish mumkin emas.'],
       ['Taqiqlanadi', 'Ilova yordamida pul yoki mol-mulkka oʻynash, ishtirok uchun haq olish, tanga yoki akkaunt sotish, firibgarlik qilish, buzib kirish va xizmatni oʻzinikidek koʻrsatish. Tijoriy foydalanish faqat muallifning yozma roziligi bilan mumkin.'],
       ['Javobgarlik', 'Foydalanuvchi oʻz harakatlari va qonunlarga rioya qilish uchun oʻzi javob beradi. Muallif oʻyinchilar orasidagi kelishuvlarda ishtirok etmaydi va qonun ruxsat bergan doirada ular uchun javobgar emas. Xizmat «boricha» taqdim etiladi: uzilishlar, xatolar va natijalar yoʻqolishi mumkin. Qoidabuzarlarning kirishi cheklanishi mumkin.'],

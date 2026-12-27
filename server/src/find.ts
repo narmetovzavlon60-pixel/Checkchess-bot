@@ -8,12 +8,12 @@ export function matchmaking(io: Server, s: Socket) {
   const leave = () => waiting.forEach((w, g) => { if (w.socket === s) waiting.delete(g); });
   s.on('find', (p: { game?: unknown; id?: unknown }) => {
     const game = p?.game, id = p?.id;
-    if (typeof game !== 'string' || typeof id !== 'string' || !'CSUMDN'.includes(game) || game.length !== 1) return;
+    if (typeof game !== 'string' || typeof id !== 'string' || !'CSUMN'.includes(game) || game.length !== 1) return;
     leave();
     const other = waiting.get(game);
     if (other && other.socket.connected && other.id !== id) {
       waiting.delete(game);
-      const code = game === 'D' ? 'DP' + rand(4) : game + rand(5);
+      const code = game + rand(5);
       s.emit('found', code); other.socket.emit('found', code);
     } else waiting.set(game, { socket: s, id });
     io.emit('online', io.engine.clientsCount);

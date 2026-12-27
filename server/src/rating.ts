@@ -14,7 +14,6 @@ const load = async (id: number): Promise<Stat | undefined> => hasDb ? (await db(
 export function outcome(code: string, r: Room): 0 | 1 | 'draw' | null {
   if (r.forfeit !== undefined) return r.forfeit;
   if (r.agreed) return 'draw';
-  if (code[0] === 'D') return (r.dk?.winner ?? null) as 0 | 1 | 'draw' | null;
   if (code[0] === 'M') return (r.sm?.winner ?? null) as 0 | 1 | null;
   if (code[0] === 'N') return (r.nd?.winner ?? null) as 0 | 1 | null;
   if ('SEGU'.includes(code[0])) { const x = r.ck && result(r.ck); return x ? (x === 'draw' ? 'draw' : x === 'w' ? 0 : 1) : null; }
@@ -50,7 +49,7 @@ export async function settle(code: string, r: Room) {
 export function ratingRoutes(app: Express) {
   app.get('/top', async (q, res) => {
     try {
-      const game = ['C', 'S', 'D', 'N', 'U', 'M'].find((g) => g === q.query.game);
+      const game = ['C', 'S', 'N', 'U', 'M'].find((g) => g === q.query.game);
       const rows: Stat[] = hasDb ? await db(game ? `game_ratings?game=eq.${game}&order=rating.desc&limit=10` : 'ratings?order=rating.desc&limit=10')
         : [...(game ? [...games.values()].filter((x) => x.game === game) : memory.values())].sort((a, b) => b.rating - a.rating).slice(0, 10);
       res.json(rows.map(({ name, rating }) => ({ name, rating })));

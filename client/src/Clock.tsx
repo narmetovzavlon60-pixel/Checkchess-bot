@@ -41,7 +41,7 @@ export default function Clock() {
   if (!state) return null;
   const s = state.until === null ? null : Math.max(0, Math.ceil((state.until - now) / 1000));
   const send = (name: string) => { sound('click'); state.socket.emit(name); };
-  const duel = state.player && state.code[0] !== 'P';
+  const duel = state.player;
   return (
     <div className="match">
       {lost !== null && <p className="clock low">{state.reason === 'resign' ? (lost ? 'Вы сдались' : 'Соперник сдался: вы победили') : lost ? 'Время вышло: вы проиграли' : 'Время вышло: вы победили'}</p>}

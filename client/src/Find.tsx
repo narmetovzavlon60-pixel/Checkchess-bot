@@ -3,7 +3,7 @@ import { io } from 'socket.io-client';
 import { uid } from './uid';
 import { sound } from './utils/sound';
 
-const GAMES = [['C', 'Шахматы'], ['S', 'Шашки'], ['D', 'Дурак'], ['N', 'Нарды'], ['U', 'Уголки'], ['M', 'Морской бой']];
+const GAMES = [['C', 'Шахматы'], ['S', 'Шашки'], ['N', 'Нарды'], ['U', 'Уголки'], ['M', 'Морской бой']];
 
 export default function Find({ onFound, onBot }: { onFound: (code: string) => void; onBot: (game: string) => void }) {
   const [game, setGame] = useState('');

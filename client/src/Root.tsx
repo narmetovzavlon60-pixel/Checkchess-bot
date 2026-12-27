@@ -10,8 +10,6 @@ import { useShop, claimDaily, today } from './data/themesShop';
 import { sound } from './utils/sound';
 const App = lazy(() => import('./App'));
 const Checkers = lazy(() => import('./Checkers'));
-const Durak = lazy(() => import('./Durak'));
-const Poker = lazy(() => import('./Poker'));
 const Nardy = lazy(() => import('./Nardy'));
 const Shop = lazy(() => import('./Shop'));
 const Profile = lazy(() => import('./Profile'));
@@ -28,11 +26,9 @@ const GAMES = [
   { id: 'checkers', icon: '⛂', name: 'Шашки', hint: 'Русские, с дамками', rules: 'Бить обязательно. Побеждает тот, кто оставил соперника без ходов.' },
   { id: 'corners', icon: '◩', name: 'Уголки', hint: 'Кто первым займёт угол', rules: 'Переведите все свои шашки в угол соперника раньше него.' },
   { id: 'sea', icon: '⚓', name: 'Морской бой', hint: 'Потопите флот', rules: 'Найдите и потопите все корабли соперника раньше него.' },
-  { id: 'durak', icon: '♠', name: 'Дурак', hint: 'Подкидной и переводной', rules: 'Избавьтесь от всех карт раньше соперника. Козырь бьёт любую некозырную.' },
-  { id: 'poker', icon: '♦', name: 'Покер', hint: 'Техасский Холдем', rules: 'Соберите лучшую комбинацию из 5 карт или заставьте всех сбросить.' },
   { id: 'nardy', icon: '⚅', name: 'Нарды', hint: 'Длинные, с костями', rules: 'Заведите шашки в дом и выведите все 15 раньше соперника.' },
 ];
-const prefix: Record<string, string> = { C: 'chess', S: 'checkers', E: 'checkers', G: 'checkers', K: 'durak', D: 'durak', P: 'poker', N: 'nardy', U: 'corners', M: 'sea', T: 'tour' };
+const prefix: Record<string, string> = { C: 'chess', S: 'checkers', E: 'checkers', G: 'checkers', N: 'nardy', U: 'corners', M: 'sea', T: 'tour' };
 
 export default function Root() {
   const [page, setPage] = useState(prefix[invited?.[0] ?? ''] ?? 'lobby');
@@ -73,7 +69,7 @@ export default function Root() {
 
   const invite = () => { sound('click'); WebApp.openTelegramLink('https://t.me/share/url?url=' +
     encodeURIComponent(`https://t.me/${import.meta.env.VITE_BOT_USERNAME}?startapp=ref_${user?.id ?? 0}`) +
-    '&text=' + encodeURIComponent('Сыграем? Шахматы, шашки, дурак и нарды прямо в Telegram')); };
+    '&text=' + encodeURIComponent('Сыграем? Шахматы, шашки и нарды прямо в Telegram')); };
   const go = (id: string) => {
     if (id === 'find' || id === 'tour') { try { WebApp.requestWriteAccess(); } catch { /* старый Telegram */ } } setRoom(undefined); sound(GAMES.some((g) => g.id === id) ? 'open' : 'click'); window.scrollTo(0, 0); setPage(id); setShop(false); };
   const avatar = user?.photo_url
@@ -100,8 +96,6 @@ export default function Root() {
         {page === 'checkers' && <Checkers uid={uid} invited={'SEG'.includes(room?.[0] ?? '-') ? room : undefined} />}
         {page === 'corners' && <Checkers key="u" corners uid={uid} invited={room?.[0] === 'U' ? room : undefined} />}
         {page === 'sea' && <Sea uid={uid} invited={room?.[0] === 'M' ? room : undefined} />}
-        {page === 'durak' && <Durak uid={uid} invited={'DK'.includes(room?.[0] ?? '-') ? room : undefined} />}
-        {page === 'poker' && <Poker uid={uid} invited={room?.[0] === 'P' ? room : undefined} />}
         {page === 'profile' && <Profile />}
         {page === 'find' && <Find onFound={(code) => { setRoom(code); setPage(prefix[code[0]]); }} onBot={(g) => go(prefix[g])} />}
         {page === 'arena' && <Arena onFound={(code) => { setRoom(code); setPage(prefix[code[0]]); }} />}
@@ -132,9 +126,9 @@ export default function Root() {
             </div>
             <button className="legal-link" onClick={() => setLegal(true)}>{lang === 'ru' ? 'Условия и конфиденциальность' : 'Shartlar va maxfiylik'}</button>
             {legal && <div className="legal-layer"><Legal onClose={() => setLegal(false)} /></div>}
-            <p className="version">v 27.12-2</p>
+            <p className="version">v 27.12-3</p>
             <h2>Рейтинг онлайн-игроков</h2>
-            <div className="chips">{[['', 'Все'], ['C', 'Шахматы'], ['S', 'Шашки'], ['D', 'Дурак'], ['N', 'Нарды'], ['U', 'Уголки'], ['M', 'Морской бой']].map(([id, name]) =>
+            <div className="chips">{[['', 'Все'], ['C', 'Шахматы'], ['S', 'Шашки'], ['N', 'Нарды'], ['U', 'Уголки'], ['M', 'Морской бой']].map(([id, name]) =>
               <button key={id} aria-pressed={board === id} onClick={() => { sound('click'); setTop([]); setBoard(id); }}>{name}</button>)}</div>
             {top.length > 0 ? <ol className="panel top">{top.map((p, i) => <li key={i}>{p.name}<b>{p.rating}</b></li>)}</ol>
               : <p className="panel">Пока никого. Сыграйте онлайн первым.</p>}
