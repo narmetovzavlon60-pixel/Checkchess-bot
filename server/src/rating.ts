@@ -1,7 +1,8 @@
 import express, { Express } from 'express';
 import { db, user, hasDb } from './profile';
+import { arenaRecord } from './arena';
 import { record } from './tournament';
-import type { Room } from './games/chess';
+import { Room, chessEnd } from './games/chess';
 import { result } from './games/checkers';
 
 type Stat = { id: number; name: string; rating: number; wins: number; losses: number; draws: number };
@@ -16,8 +17,8 @@ export function outcome(code: string, r: Room): 0 | 1 | 'draw' | null {
   if (code[0] === 'D') return (r.dk?.winner ?? null) as 0 | 1 | 'draw' | null;
   if (code[0] === 'M') return (r.sm?.winner ?? null) as 0 | 1 | null;
   if (code[0] === 'N') return (r.nd?.winner ?? null) as 0 | 1 | null;
-  if (code[0] === 'S' || code[0] === 'U') { const x = r.ck && result(r.ck); return x ? (x === 'draw' ? 'draw' : x === 'w' ? 0 : 1) : null; }
-  if (code[0] === 'C' && r.game.isGameOver()) return r.game.isCheckmate() ? (r.game.turn() === 'w' ? 1 : 0) : 'draw';
+  if ('SEGU'.includes(code[0])) { const x = r.ck && result(r.ck); return x ? (x === 'draw' ? 'draw' : x === 'w' ? 0 : 1) : null; }
+  if (code[0] === 'C' && chessEnd(r).over) return chessEnd(r).mate ? (r.game.turn() === 'w' ? 1 : 0) : 'draw';
   return null;
 }
 export async function settle(code: string, r: Room) {
@@ -25,6 +26,7 @@ export async function settle(code: string, r: Room) {
   const players = [r.w, r.b].map((uid) => (uid ? r.tg?.[uid] : undefined));
   if (end === null || r.rated || !players[0] || !players[1] || players[0].id === players[1].id) return;
   r.rated = true;
+  await arenaRecord(code, [players[0].id, players[1].id], end);
   await record(code, end === 'draw' ? null : players[end]!.id);
   try {
     for (const [seat, p] of players.entries()) {

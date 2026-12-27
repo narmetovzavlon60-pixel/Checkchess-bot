@@ -1,7 +1,9 @@
-export type State = { board: string; turn: 'w' | 'b'; quiet: number; u?: boolean };
+export type State = { board: string; turn: 'w' | 'b'; quiet: number; u?: boolean; v?: 'en' | 'give' };
 import { cornerMoves, cornerApply, cornerResult } from './corners';
 export type Move = { path: number[]; taken: number[] };
-export const start = (): State => ({
+export const variant = (code: string): State['v'] => code[0] === 'E' ? 'en' : code[0] === 'G' ? 'give' : undefined;
+export const start = (v?: State['v']): State => ({
+  v,
   board: Array.from({ length: 64 }, (_, i) => ((i >> 3) + (i & 7)) % 2 === 0 ? '.' : i < 24 ? 'b' : i >= 40 ? 'w' : '.').join(''),
   turn: 'w', quiet: 0,
 });
@@ -12,19 +14,21 @@ const at = (p: number, dr: number, dc: number, n: number) => {
 };
 const last = (side: string) => side === 'w' ? 0 : 7;
 
-function jumps(b: string[], p: number, king: boolean, side: string, path: number[], taken: number[]): Move[] {
+function jumps(b: string[], p: number, king: boolean, side: string, path: number[], taken: number[], en = false): Move[] {
   const out: Move[] = [];
   for (const [dr, dc] of D) {
+    if (en && !king && dr !== (side === 'w' ? -1 : 1)) continue;
     let n = 1;
-    if (king) while (b[at(p, dr, dc, n)] === '.') n++;
+    if (king && !en) while (b[at(p, dr, dc, n)] === '.') n++;
     const v = at(p, dr, dc, n);
     if (v < 0 || b[v] === '.' || b[v].toLowerCase() === side || taken.includes(v)) continue;
     const found: Move[][] = [], stops: number[] = [];
     for (let m = n + 1; b[at(p, dr, dc, m)] === '.'; m++) {
       const q = at(p, dr, dc, m);
       stops.push(q);
-      found.push(jumps(b, q, king || (q >> 3) === last(side), side, [...path, q], [...taken, v]));
-      if (!king) break;
+      // в английских превращение в дамку завершает ход
+      found.push(en && !king && (q >> 3) === last(side) ? [] : jumps(b, q, king || (q >> 3) === last(side), side, [...path, q], [...taken, v], en));
+      if (!king || en) break;
     }
     if (found.some((f) => f.length)) found.forEach((f) => out.push(...f));
     else stops.forEach((q) => out.push({ path: [...path, q], taken: [...taken, v] }));
@@ -40,12 +44,12 @@ export function legal(s: State): Move[] {
     const king = piece !== s.turn;
     const b = [...s.board];
     b[p] = '.';
-    takes.push(...jumps(b, p, king, s.turn, [p], []));
+    takes.push(...jumps(b, p, king, s.turn, [p], [], s.v === 'en'));
     for (const [dr, dc] of D) {
       if (!king && dr !== (s.turn === 'w' ? -1 : 1)) continue;
       for (let n = 1; b[at(p, dr, dc, n)] === '.'; n++) {
         steps.push({ path: [p, at(p, dr, dc, n)], taken: [] });
-        if (!king) break;
+        if (!king || s.v === 'en') break;
       }
     }
   });
@@ -61,8 +65,8 @@ export function apply(s: State, m: Move): State {
   if (m.path.slice(1).some((q) => (q >> 3) === last(s.turn))) piece = piece.toUpperCase();
   m.taken.forEach((q) => { b[q] = '.'; });
   b[m.path[m.path.length - 1]] = piece;
-  return { board: b.join(''), turn: s.turn === 'w' ? 'b' : 'w', quiet: king && !m.taken.length ? s.quiet + 1 : 0 };
+  return { v: s.v, board: b.join(''), turn: s.turn === 'w' ? 'b' : 'w', quiet: king && !m.taken.length ? s.quiet + 1 : 0 };
 }
 
 export const result = (s: State): 'w' | 'b' | 'draw' | null =>
-  s.u ? cornerResult(s) : !legal(s).length ? (s.turn === 'w' ? 'b' : 'w') : s.quiet >= 30 ? 'draw' : null;
+  s.u ? cornerResult(s) : !legal(s).length ? ((s.turn === 'w') === (s.v !== 'give') ? 'b' : 'w') : s.quiet >= 30 ? 'draw' : null;

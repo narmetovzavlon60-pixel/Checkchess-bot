@@ -5,7 +5,7 @@ import { db, user, hasDb } from './profile';
 type Pair = { a: number; b: number; code: string; result: 0 | 1 | 'draw' | null };
 type Tour = { id: string; game: string; owner: number; players: { id: number; name: string }[]; started: boolean; pairs: Pair[] };
 const tours = new Map<string, Tour>();
-if (hasDb) db('tournaments?limit=500').then((rows) => rows.forEach((r) => tours.set(r.id, r.data))).catch((e) => console.error(e));
+if (hasDb) db('tournaments?limit=500').then((rows) => rows.forEach((r) => { if (Array.isArray(r.data.pairs)) tours.set(r.id, r.data); })).catch((e) => console.error(e));
 
 const save = async (t: Tour) => { if (hasDb) await db('tournaments', { id: t.id, data: t }); tours.set(t.id, t); };
 const rand = (n: number) => Math.random().toString(36).slice(2, 2 + n).toUpperCase().padEnd(n, '0');

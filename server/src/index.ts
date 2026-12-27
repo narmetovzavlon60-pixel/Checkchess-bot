@@ -4,6 +4,7 @@ import { profileRoutes, user } from './profile';
 import { ratingRoutes, settle } from './rating';
 import { notify, setBot, muted } from './notify';
 import { arm, expire, mover } from './clock';
+import { arenaSocket, arenaRoutes, isArena } from './arena';
 import { matchmaking } from './find';
 import { visitRoutes } from './visits';
 import { resign, rematch, draw } from './match';
@@ -13,7 +14,7 @@ import { view as seaView } from './games/sea';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { Bot, InlineKeyboard } from 'grammy';
-import { Room, newRoom, seat, move, moveCheckers, moveDurak, seatPoker, movePoker, moveNardy, moveSea } from './games/chess';
+import { Room, newRoom, seat, move, moveCheckers, moveDurak, seatPoker, movePoker, moveNardy, moveSea, seatMany, moveMany } from './games/chess';
 import { view as pokerView } from './games/poker';
 import { view as durakView } from './games/durak';
 
@@ -25,6 +26,7 @@ profileRoutes(app);
 ratingRoutes(app);
 tournamentRoutes(app);
 visitRoutes(app);
+arenaRoutes(app);
 // одна ошибка не должна ронять все партии
 process.on('unhandledRejection', (e) => console.error(e));
 const http = createServer(app);
@@ -41,11 +43,11 @@ async function send(code: string, r: Room) {
   if (turn) notify(turn, code, '♟ Ваш ход! Часы идут.\n♟ Sizning navbatingiz!');
   for (const s of sockets) {
     const seat = s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1;
-    s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, seat), joined: r.ids.length,
+    s.emit('state', { ...view(r), dk: r.dk && durakView(r.dk, code[0] === 'K' ? (/^\d$/.test(s.data.role) ? Number(s.data.role) : -1) : seat), joined: r.ids.length,
       clock: { names: seat < 0 ? [] : [seat, 1 - seat].map((i) => { const uid = [r.w, r.b][i]; return uid ? r.tg?.[uid]?.first_name ?? null : null; }), left: r.deadline ? r.deadline - Date.now() : null, lost: r.forfeit === undefined || seat < 0 ? null : seat !== r.forfeit,
-        over: outcome(code, r) !== null, reason: r.reason, code, player: seat >= 0 || code[0] === 'P', tour: !!match(code),
+        over: outcome(code, r) !== null, reason: r.reason, code, player: seat >= 0 || code[0] === 'P', tour: !!match(code) || isArena(code), arena: isArena(code),
         agreed: !!r.agreed, drawMine: r.drawBy === s.data.id, drawTheirs: !!r.drawBy && r.drawBy !== s.data.id,
-        log: code[0] === 'C' ? r.game.history() : r.log ?? [],
+        log: r.log ?? [],
         running: r.deadline && r.bank ? r.turnOf === seat : null,
         bank: r.bank && seat >= 0 ? [seat, 1 - seat].map((i) => i === r.turnOf && r.deadline ? Math.max(0, r.deadline - Date.now()) : r.bank![i]) : null,
         voted: !!r.votes?.includes(s.data.id), offered: !!r.votes?.some((v) => v !== s.data.id) }, nd: r.nd, sm: r.sm && seaView(r.sm, s.data.role === 'w' ? 0 : s.data.role === 'b' ? 1 : -1),
@@ -55,6 +57,7 @@ async function send(code: string, r: Room) {
 
 io.on('connection', (s) => {
   matchmaking(io, s);
+  arenaSocket(io, s);
   let code = '', id = '';
   s.on('join', (p: { code?: unknown; id?: unknown; initData?: unknown }) => {
     if (typeof p?.code !== 'string' || typeof p.id !== 'string' || !/^[A-Z0-9]{6}$/.test(p.code)) return;
@@ -67,7 +70,7 @@ io.on('connection', (s) => {
     s.join(code);
     const pair = match(code), tg = user(p.initData);
     // в турнирную партию за стол садятся только назначенные участники
-    s.data.role = code[0] === 'P' ? seatPoker(r, id) : pair && !(tg && pair.ids.includes(tg.id)) ? 's' : seat(r, id);
+    s.data.role = code[0] === 'K' ? seatMany(r, code, id) : code[0] === 'P' ? seatPoker(r, id) : pair && !(tg && pair.ids.includes(tg.id)) ? 's' : seat(r, id);
     s.emit('role', s.data.role);
     const who = user(p.initData);
     // создатель ушёл отправлять приглашение: зовём его, когда соперник зашёл
@@ -107,7 +110,8 @@ io.on('connection', (s) => {
     const r = rooms.get(code);
     if (!r || !m || r.forfeit !== undefined) return;
     r.touched = Date.now();
-    if (code[0] === 'P') movePoker(r, id, m.action);
+    if (code[0] === 'K') moveMany(r, code, id, m.action);
+    else if (code[0] === 'P') movePoker(r, id, m.action);
     else if (r.sm) moveSea(r, id, m.action);
     else if (r.nd) moveNardy(r, id, m.action);
     else if (r.dk) moveDurak(r, id, m.action);

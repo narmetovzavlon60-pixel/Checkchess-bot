@@ -112,6 +112,7 @@ export default function PokerGame({ uid, invited }: { uid: string; invited?: str
                 {v.players.map((p, i) => i === seat ? null : (
                   <div key={i} className={`seat ${!v.done && v.turn === i ? 'turn' : ''} ${p.folded ? 'out' : ''}`}>
                     <div className="cards mini">{p.hand.length ? <Cards list={p.hand} /> : !p.folded && <><span className="card back" /><span className="card back" /></>}</div>
+                    <span className="ava b">{mode === 'bot' ? '🤖' : i + 1}</span>
                     <span className="plate">{who(i)}{i === v.dealer && ' Ⓓ'}<small>{p.folded ? 'сбросил' : `🪙 ${p.chips}`}</small></span>
                     {p.bet > 0 && <span className="pot">{p.bet}</span>}
                   </div>

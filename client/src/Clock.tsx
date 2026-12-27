@@ -3,7 +3,7 @@ import type { Socket } from 'socket.io-client';
 import { useReward } from './data/themesShop';
 import { sound } from './utils/sound';
 
-type Info = { left: number | null; lost: boolean | null; over: boolean; reason?: string; voted: boolean; offered: boolean; code: string; player: boolean; tour: boolean;
+type Info = { left: number | null; lost: boolean | null; over: boolean; reason?: string; voted: boolean; offered: boolean; code: string; player: boolean; tour: boolean; arena?: boolean;
   agreed: boolean; drawMine: boolean; drawTheirs: boolean; log: string[]; running: boolean | null; bank: number[] | null };
 type State = Info & { at: number; until: number | null; socket: Socket };
 export let latest: Info | null = null;
@@ -52,6 +52,7 @@ export default function Clock() {
       {duel && !state.over && state.until !== null && <button onClick={() => (sure ? send('resign') : setSure(true))}>{sure ? 'Точно сдаться?' : '🏳 Сдаться'}</button>}
       {state.player && <div className="emotes">{['👍', '😄', '😮', '😢', '🔥', '🤝'].map((e) => <button key={e} onClick={() => state.socket.emit('emote', e)}>{e}</button>)}</div>}
       {emote && <span className="bubble">{emote}</span>}
+      {state.arena && state.over && <button className="gold" onClick={() => window.dispatchEvent(new Event('to-arena'))}>🏟 К арене</button>}
       {duel && state.over && !state.tour && <button disabled={state.voted} onClick={() => send('rematch')}>{state.voted ? 'Ждём ответа соперника' : state.offered ? 'Соперник предлагает реванш' : '↻ Реванш'}</button>}
     </div>
   );

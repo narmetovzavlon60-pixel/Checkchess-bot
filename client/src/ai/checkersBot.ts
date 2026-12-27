@@ -9,13 +9,13 @@ function score(s: State) {
     const advance = side === 'w' ? 7 - (i >> 3) : i >> 3;
     v += (p === side ? 100 + advance * 4 : 300) * (side === s.turn ? 1 : -1);
   });
-  return v;
+  return s.v === 'give' ? -v : v;
 }
 let end = 0;
 function search(s: State, d: number, a: number, b: number): number {
   if (Date.now() > end) throw new Error('time');
   const moves = legal(s);
-  if (!moves.length) return -100000 - d;
+  if (!moves.length) return s.v === 'give' ? 100000 + d : -100000 - d;
   if (d <= 0 && !moves[0].taken.length) return score(s);
   for (const m of moves) {
     const v = -search(apply(s, m), d - 1, -b, -a);
