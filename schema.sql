@@ -46,3 +46,11 @@ create table if not exists visits (
 );
 alter table visits enable row level security;
 grant select, insert, update on table public.visits to service_role;
+
+create table if not exists activity (
+  day date not null,
+  id bigint not null,
+  primary key (day, id)
+);
+alter table activity enable row level security;
+grant select, insert, update on table public.activity to service_role;

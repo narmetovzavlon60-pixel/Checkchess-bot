@@ -18,6 +18,7 @@ export function visitRoutes(app: Express) {
         me = { id: u.id, ref: !old && Number.isSafeInteger(ref) && ref > 0 && ref !== u.id ? ref : null };
         if (hasDb) await db('visits', { ...me, last_seen: today }); else memory.set(u.id, me);
       } else if (hasDb) await db('visits', { id: u.id, last_seen: today });
+      if (hasDb) await db('activity', { day: today, id: u.id }).catch((e) => console.error(e));
       const invited = hasDb ? (await db(`visits?select=id&ref=eq.${u.id}&limit=50`)).length : [...memory.values()].filter((v) => v.ref === u.id).length;
       res.json({ invited, welcome: me.ref !== null });
     } catch (e) { console.error(e); res.sendStatus(500); }

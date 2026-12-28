@@ -176,3 +176,5 @@ header .me{flex:none}
 .poker-felt>.cards .card{animation:flip .4s ease-out}@keyframes flip{from{transform:rotateY(90deg) scale(1.15)}}
 .seat .pot{animation:chip .4s cubic-bezier(.2,1.6,.4,1)}@keyframes chip{from{transform:translateY(-24px) scale(1.4);opacity:0}}
 .rivals{display:flex;gap:6px}.rivals .pcard{flex:1;min-width:0;gap:6px;padding:6px}.rivals .ava{width:28px;height:28px}
+.field{display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:inherit;font:600 16px system-ui;user-select:text;-webkit-user-select:text}.link{word-break:break-all;font-size:12px;user-select:all;-webkit-user-select:all}
+.brandbar{text-align:center;font:700 22px Georgia,serif;color:var(--accent);padding:6px 0 10px;border-bottom:1px solid var(--line);margin-bottom:6px}

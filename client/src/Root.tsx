@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import WebApp from '@twa-dev/sdk';
 import { uid } from './uid';
 import { league } from './league';
+import { brand, SCHOOL_GAMES } from './brand';
 import Clock from './Clock';
 import { NAV, ART } from './icons';
 import { lang, toggleLang } from './i18n';
@@ -16,6 +17,7 @@ const Profile = lazy(() => import('./Profile'));
 const Sea = lazy(() => import('./Sea'));
 const Find = lazy(() => import('./Find'));
 const Arena = lazy(() => import('./Arena'));
+const Demo = lazy(() => import('./Demo'));
 const Awards = lazy(() => import('./Awards'));
 const Tournament = lazy(() => import('./Tournament'));
 
@@ -76,11 +78,11 @@ export default function Root() {
     ? <img className="avatar" src={user.photo_url} alt="" />
     : <span className="avatar">{user?.first_name[0] ?? '♛'}</span>;
 
-  const hub = ['arena', 'lobby', 'tour', 'awards', 'profile'].includes(page);
+  const hub = ['demo', 'arena', 'lobby', 'tour', 'awards', 'profile'].includes(page);
   if (splash) return (
     <div className="splash">
       <div className="logo">♛</div>
-      <h1>Game Hub</h1>
+      <h1 className="notranslate">{brand?.name ?? 'Game Hub'}</h1>
       {avatar}
       <p>{user?.first_name ?? 'Гость'} · 🪙 {save.coins}</p>
       <div className="loader" />
@@ -99,16 +101,18 @@ export default function Root() {
         {page === 'profile' && <Profile />}
         {page === 'find' && <Find onFound={(code) => { setRoom(code); setPage(prefix[code[0]]); }} onBot={(g) => go(prefix[g])} />}
         {page === 'arena' && <Arena onFound={(code) => { setRoom(code); setPage(prefix[code[0]]); }} />}
+        {page === 'demo' && <Demo />}
         {page === 'awards' && <Awards />}
         {page === 'tour' && <Tournament invited={room?.[0] === 'T' ? room : undefined} />}
         {page === 'nardy' && <Nardy uid={uid} invited={room?.[0] === 'N' ? room : undefined} />}
         {page === 'lobby' && (
           <main>
+            {brand && <div className="brandbar notranslate">♛ {brand.name}</div>}
             <header><button className="me" aria-label="Профиль" onClick={() => go('profile')}>{avatar}</button><h1 onClick={() => go('profile')}>{user?.first_name ?? 'Гость'}<small>{league(me?.rating ?? 1000).icon} {league(me?.rating ?? 1000).name} · {me?.rating ?? 1000}</small></h1>
               <span className="coins">🪙 {save.coins}</span><button aria-label="Til / Язык" onClick={toggleLang}>{lang === 'ru' ? 'UZ' : 'RU'}</button></header>
-            <button className="find" onClick={() => go('find')}>⚡ Найти соперника<small>Онлайн с любым игроком</small></button>
+            {!brand && <button className="find" onClick={() => go('find')}>⚡ Найти соперника<small>Онлайн с любым игроком</small></button>}
             {last && <button className="bonus" onClick={resume}>↩ Вернуться в партию<span>{last}</span></button>}
-            <button className="bonus" onClick={() => go('arena')}>🏟 Вечерняя арена<span>20:00–21:00</span></button>
+            {!brand && <button className="bonus" onClick={() => go('arena')}>🏟 Вечерняя арена<span>20:00–21:00</span></button>}
             <div className="quick">
               <button disabled={save.daily === today()} onClick={() => { claimDaily(); sound('chip'); }}><b>🎁</b>{save.daily === today() ? 'Бонус получен' : 'Бонус +100'}</button>
               <button onClick={invite}><b>👥</b>Пригласить +200</button>
@@ -118,20 +122,21 @@ export default function Root() {
               <p>В каждой игре есть режимы: комната с друзьями, бот и один телефон на двоих.</p></div>}
             <h2>Все игры</h2>
             <div className="games">
-              {GAMES.map((g) => (
+              {GAMES.filter((g) => !brand || SCHOOL_GAMES.includes(g.id)).map((g) => (
                 <button key={g.id} className={`game g-${g.id}`} onClick={() => go(g.id)}>
                   {ART[g.id]}<b>{g.name}</b><small>{g.hint}</small>
                 </button>
               ))}
             </div>
+            <button className="legal-link" onClick={() => go('demo')}>🏫 Демо для школы</button>
             <button className="legal-link" onClick={() => setLegal(true)}>{lang === 'ru' ? 'Условия и конфиденциальность' : 'Shartlar va maxfiylik'}</button>
             {legal && <div className="legal-layer"><Legal onClose={() => setLegal(false)} /></div>}
-            <p className="version">v 27.12-3</p>
-            <h2>Рейтинг онлайн-игроков</h2>
+            <p className="version">v 27.12-4</p>
+            {!brand && <><h2>Рейтинг онлайн-игроков</h2>
             <div className="chips">{[['', 'Все'], ['C', 'Шахматы'], ['S', 'Шашки'], ['N', 'Нарды'], ['U', 'Уголки'], ['M', 'Морской бой']].map(([id, name]) =>
               <button key={id} aria-pressed={board === id} onClick={() => { sound('click'); setTop([]); setBoard(id); }}>{name}</button>)}</div>
             {top.length > 0 ? <ol className="panel top">{top.map((p, i) => <li key={i}>{p.name}<b>{p.rating}</b></li>)}</ol>
-              : <p className="panel">Пока никого. Сыграйте онлайн первым.</p>}
+              : <p className="panel">Пока никого. Сыграйте онлайн первым.</p>}</>}
           </main>
         )}
         <Clock key={`clock-${page}`} />
